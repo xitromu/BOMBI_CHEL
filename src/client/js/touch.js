@@ -1,4 +1,5 @@
 import { deviceProfile } from './device.js';
+import { TabletHud } from './tabletHud.js';
 
 const DIRS = [['up', '↑'], ['left', '←'], ['right', '→'], ['down', '↓']];
 const NAMES = ['Иван', 'Игорь'];
@@ -22,11 +23,13 @@ function controller(player, compact) {
   name.className = 'touch-name';
   name.textContent = NAMES[player];
   const pad = document.createElement('div');
-  pad.className = 'dpad';
-  for (const [dir, arrow] of DIRS) pad.append(button(`dpad-key dir-${dir}`, arrow, `${NAMES[player]}: ${dir}`, { dir, player }));
+  pad.className = 'touch-pad';
+  const dpad = document.createElement('div');
+  dpad.className = 'dpad';
+  for (const [dir, arrow] of DIRS) dpad.append(button(`dpad-key dir-${dir}`, arrow, `${NAMES[player]}: ${dir}`, { dir, player }));
   const center = document.createElement('div');
   center.className = 'dpad-center';
-  pad.append(center);
+  dpad.append(center);
   const actions = document.createElement('div');
   actions.className = 'touch-actions';
   const bomb = button('touch-bomb', 'БОМБА', `${NAMES[player]}: поставить бомбу`, { action: 'bomb', player });
@@ -37,7 +40,8 @@ function controller(player, compact) {
     button('touch-small touch-revive', 'Оживить', `${NAMES[player]}: воскресить напарника`, { action: 'revive', player }),
   );
   actions.append(bomb, utility);
-  root.append(name, pad, actions);
+  pad.append(name, dpad, actions);
+  root.append(pad);
   return root;
 }
 
@@ -55,12 +59,19 @@ export class TouchUI {
     this.root.hidden = false;
     document.body.classList.add('touch-game', `touch-${this.profile}`, players === 2 ? 'two-players' : 'one-player');
 
-    this.hud = document.createElement('div');
-    this.hud.id = 'touch-hud';
-    this.hud.innerHTML = '<div class="hud-player hud-p0"></div><div class="hud-center"></div><div class="hud-player hud-p1"></div>';
+    this.hud = null;
+    this.tablet = this.profile === 'tablet' ? new TabletHud(scene) : null;
     this.pause = button('touch-pause', 'Ⅱ', 'Пауза', { action: 'pause' });
-    this.hud.append(this.pause);
-    this.root.append(this.hud);
+    if (this.tablet) {
+      // на планшете верхней полосы нет: сводка и карточки уезжают в боковые колонны
+      this.tablet.mountControls(this.pause);
+    } else {
+      this.hud = document.createElement('div');
+      this.hud.id = 'touch-hud';
+      this.hud.innerHTML = '<div class="hud-player hud-p0"></div><div class="hud-center"></div><div class="hud-player hud-p1"></div>';
+      this.hud.append(this.pause);
+      this.root.append(this.hud);
+    }
 
     this.controlsLayer = document.createElement('div');
     this.controlsLayer.id = 'touch-controls';
@@ -69,6 +80,7 @@ export class TouchUI {
     if (players === 2) this.controlsLayer.append(controller(1, false));
     else if (this.profile === 'tablet') first.classList.add('single-tablet');
     this.root.append(this.controlsLayer);
+    if (this.tablet) this.mountCards(players);
 
     this.rotate = document.createElement('div');
     this.rotate.id = 'rotate-device';
@@ -137,16 +149,41 @@ export class TouchUI {
     this.pointers.delete(event.pointerId);
   }
 
+  // Планшет: сводка и карточка игрока встают в его боковую колонну, а в игре на одного
+  // боковые области отдельные (слева сводка и карточка, справа кнопки) — управление лежит поверх поля.
+  mountCards(players) {
+    const columns = [...this.controlsLayer.querySelectorAll('.touch-controller')];
+    if (players === 2) {
+      columns.forEach((column, index) => {
+        column.prepend(index === 0 ? this.tablet.tech : this.tablet.buttons, this.tablet.heroes[index].root);
+        if (index === 0) column.insertBefore(this.tablet.haiku, column.querySelector('.touch-pad'));
+      });
+      return;
+    }
+    const rails = ['left', 'right'].map((side) => {
+      const rail = document.createElement('div');
+      rail.className = `tablet-rail ${side}`;
+      this.root.append(rail);
+      return rail;
+    });
+    rails[0].append(this.tablet.tech, this.tablet.heroes[0].root, this.tablet.haiku);
+    rails[1].append(this.tablet.buttons);
+  }
+
   update(state) {
     this.checkOrientation();
-    const p0 = this.hud.querySelector('.hud-p0');
-    const center = this.hud.querySelector('.hud-center');
-    const p1 = this.hud.querySelector('.hud-p1');
-    const format = (player) => `<b>${player.name}</b><span>♥ ${player.lives} · Бомбы ${player.bombs} · ${player.score.toLocaleString('ru-RU')}</span>`;
-    p0.innerHTML = format(state.players[0]);
-    center.innerHTML = `<b>УРОВЕНЬ ${state.level}</b><span>Врагов: ${state.enemies.length}</span>`;
-    p1.innerHTML = state.players[1] ? format(state.players[1]) : '';
-    this.hud.classList.toggle('single', !state.players[1]);
+    if (this.tablet) {
+      this.tablet.update(state);
+    } else {
+      const p0 = this.hud.querySelector('.hud-p0');
+      const center = this.hud.querySelector('.hud-center');
+      const p1 = this.hud.querySelector('.hud-p1');
+      const format = (player) => `<b>${player.name}</b><span>♥ ${player.lives} · Бомбы ${player.bombs} · ${player.score.toLocaleString('ru-RU')}</span>`;
+      p0.innerHTML = format(state.players[0]);
+      center.innerHTML = `<b>УРОВЕНЬ ${state.level}</b><span>Врагов: ${state.enemies.length}</span>`;
+      p1.innerHTML = state.players[1] ? format(state.players[1]) : '';
+      this.hud.classList.toggle('single', !state.players[1]);
+    }
     for (const player of state.players) {
       const root = this.controlsLayer.querySelector(`.player-${player.index}`);
       root?.querySelector('.touch-remote')?.classList.toggle('available', player.remote);
@@ -167,6 +204,10 @@ export class TouchUI {
     }
   }
 
+  showHaiku(title, text) {
+    this.tablet?.showHaiku(title, text);
+  }
+
   releaseAll() {
     for (const held of this.pointers.values()) {
       if (held.dir) this.controls.release(held.player, held.dir);
@@ -185,6 +226,7 @@ export class TouchUI {
     this.root.removeEventListener('contextmenu', this.onContext);
     window.removeEventListener('resize', this.onOrientation);
     window.removeEventListener('orientationchange', this.onOrientation);
+    this.tablet?.destroy();  // #buttons из main.js переехал в колонку — возвращаем его в body до очистки
     this.root.innerHTML = '';
     this.root.hidden = true;
     document.body.classList.remove('touch-game', 'touch-phone', 'touch-tablet', 'two-players', 'one-player');

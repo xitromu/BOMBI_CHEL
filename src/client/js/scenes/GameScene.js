@@ -74,6 +74,7 @@ export class GameScene extends Phaser.Scene {
       onQuit: () => this.quit(),
     });
     this.touch = isTouch() ? new TouchUI(this, this.net, this.controls, this.playerCount) : null;
+    this.showHaiku(START_HAIKU.title, START_HAIKU.text);
     const offState = this.net.onState((state) => this.onState(state));
     this.events.once('shutdown', () => {
       offState();
@@ -100,7 +101,16 @@ export class GameScene extends Phaser.Scene {
   }
 
   createHud() {
-    // правая панель «блиндаж», см. bunker.js; на листке «ВОСКРЕСИТЬ» — клавиша того, кто может поднять напарника
+    // правая панель «блиндаж», см. bunker.js; на листке «ВОСКРЕСИТЬ» — клавиша того, кто может поднять напарника.
+    // На сенсоре панели нет: поле занимает весь экран, а всё её содержимое рисуют боковые карточки (tabletHud.js).
+    this.banners = new Banners(this);   // «ПРИГОТОВЬТЕСЬ» и «ПАУЗА» — доски с трафаретом, см. banners.js
+    this.message = this.add.text(FIELD_X + FIELD_SIZE / 2, 290, '',
+      textStyle(44, '#ffcc00', { stroke: '#000000', strokeThickness: 6, align: 'center' }))
+      .setOrigin(0.5).setDepth(DEPTH.overlay);
+    if (isTouch()) {
+      this.panel = null;
+      return;
+    }
     const keys = loadBindings();
     this.panel = addPanel(this, this.playerCount,
       HERO_NAMES.map((name, i) => ({ name, key: keyLabel(keys[i].revive) })));
@@ -108,25 +118,23 @@ export class GameScene extends Phaser.Scene {
       hero.name.setText(HERO_NAMES[i]);
       hero.modifiers = this.createModifiers(i);
     });
-    this.showHaiku(START_HAIKU.title, START_HAIKU.text);
 
     // номер версии — мелко в самом низу панели
     gameVersion.then((version) => {
       if (version && this.panel.version.active) this.panel.version.setText(`v${version}`);
     });
-
-    this.banners = new Banners(this);   // «ПРИГОТОВЬТЕСЬ» и «ПАУЗА» — доски с трафаретом, см. banners.js
-    this.message = this.add.text(FIELD_X + FIELD_SIZE / 2, 290, '',
-      textStyle(44, '#ffcc00', { stroke: '#000000', strokeThickness: 6, align: 'center' }))
-      .setOrigin(0.5).setDepth(DEPTH.overlay);
   }
 
   createModifiers(index) {
     return addModifierStrip(this, index);
   }
 
-  // Хокку живёт на правой панели, на своём листке.
+  // Хокку живёт на правой панели, на своём листке; на планшете — в левой боковой области.
   showHaiku(title, text) {
+    if (!this.panel) {
+      this.touch?.showHaiku(title, text);
+      return;
+    }
     const { noteTitle, note } = this.panel;
     noteTitle.setText(title);
     note.setText(text);
@@ -375,8 +383,7 @@ export class GameScene extends Phaser.Scene {
         const saviour = this.curr.players[event.by];
         this.popup(cellCenterX(saviour.x), cellTop(saviour.y) - 30, pick(REVIVE_CRIES[event.by]),
           HERO_COLORS[event.by], 3000, 24);
-        const { lives } = this.panel.heroes[event.by];
-        this.popup(lives.x - 60, lives.y - 20, '−1 жизнь', '#ff6666');
+        this.lifePopup(event.by, '−1 жизнь', '#ff6666');
         break;
       }
       case 'level_done':
@@ -389,11 +396,9 @@ export class GameScene extends Phaser.Scene {
         this.popup(cellCenterX(event.x), cellTop(event.y), text, color);
         break;
       }
-      case 'extra_life': {
-        const { lives } = this.panel.heroes[event.player];
-        this.popup(lives.x - 60, lives.y - 20, '+1 жизнь', '#66ff66');
+      case 'extra_life':
+        this.lifePopup(event.player, '+1 жизнь', '#66ff66');
         break;
-      }
       default:
         break;
     }
@@ -448,6 +453,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   updateHud(state) {
+    if (!this.panel) return;   // на планшете счётчики рисуют боковые карточки
     const { title, line1, line2, heroes } = this.panel;
     title.setText(`Уровень ${state.level}`);
     const locked = state.items.some((i) => i.locked);
@@ -466,6 +472,17 @@ export class GameScene extends Phaser.Scene {
       const offer = Boolean(state.players[1 - i]?.can_revive);
       hero.revive.forEach((part) => part.setVisible(offer));
     });
+  }
+
+  // «+1 жизнь» / «−1 жизнь»: на компьютере — у счётчика на панели, на сенсоре — над самим героем.
+  lifePopup(index, text, color) {
+    if (this.panel) {
+      const { lives } = this.panel.heroes[index];
+      this.popup(lives.x - 60, lives.y - 20, text, color);
+      return;
+    }
+    const hero = this.curr.players[index];
+    this.popup(cellCenterX(hero.x), cellTop(hero.y) - 46, text, color);
   }
 
   updateOverlay(state) {

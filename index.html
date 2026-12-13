@@ -44,7 +44,6 @@
     .hud-p1 b { color: #9bf47d; }
     .hud-center { text-align: center; display: flex; flex-direction: column; color: #ffe16d; }
     .hud-center span { font-size: 10px; color: #b8abc9; }
-    .touch-tablet.two-players #touch-hud { padding-left: 52px; padding-right: 144px; }
     #touch-hud.single .hud-p1 { display: none; }
     .touch-pause {
       position: absolute; right: 9px; top: 8px; width: 36px; height: 36px; border-radius: 9px;
@@ -94,16 +93,90 @@
     .touch-phone .touch-actions { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); }
     .touch-phone .touch-bomb { width: 112px; height: 112px; }
     .touch-phone #volume-down, .touch-phone #volume-up, .touch-tablet #volume-down, .touch-tablet #volume-up { display: none; }
-    .touch-tablet #game { position: fixed; top: 52px; left: 196px; right: 196px; bottom: 0; width: auto; height: auto; }
-    .touch-tablet .touch-controller { top: 0; bottom: 0; width: 196px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+    /* Планшет: верхней полосы нет, поле идёт от края до края. --side — ширина боковой колонны,
+       --lift — на сколько управление поднято от нижнего края (под большие пальцы). */
+    .touch-tablet { --side: clamp(140px, 14.5vw, 208px); --lift: clamp(84px, 5cm, 17vh); }
+    .touch-tablet #game { position: fixed; top: 0; left: var(--side); right: var(--side); bottom: 0; width: auto; height: auto; }
+    .touch-tablet #touch-controls { inset: 0; }
+    .touch-tablet .touch-controller {
+      top: 0; bottom: 0; width: var(--side); display: flex; flex-direction: column;
+      align-items: stretch; justify-content: flex-start; gap: 10px; padding: 8px 6px var(--lift);
+    }
     .touch-tablet .player-0 { left: 0; }
     .touch-tablet .player-1 { right: 0; }
+    .touch-tablet .touch-name { display: none; }
+    .touch-tablet .touch-pad { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .touch-tablet .dpad { width: 100%; max-width: 152px; height: auto; aspect-ratio: 1; }
     .touch-tablet .touch-actions { gap: 9px; }
-    .touch-tablet .touch-bomb { width: 94px; height: 94px; }
-    .touch-tablet .single-tablet { left: 0; right: 0; width: auto; display: block; }
-    .touch-tablet .single-tablet .touch-name { display: none; }
-    .touch-tablet .single-tablet .dpad { position: absolute; left: 18px; bottom: 34px; }
-    .touch-tablet .single-tablet .touch-actions { position: absolute; right: 20px; bottom: 40px; }
+    .touch-tablet .touch-bomb { width: min(94px, 68%); height: auto; aspect-ratio: 1; }
+    .touch-tablet .single-tablet { inset: 0; width: auto; display: block; }
+    .touch-tablet .single-tablet .dpad { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: var(--lift); width: min(176px, 32vw); }
+    .touch-tablet .single-tablet .touch-actions { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: var(--lift); }
+    /* В игре на одного боковые области отдельные: слева сводка и карточка, справа кнопки. */
+    .tablet-rail {
+      position: absolute; top: 8px; width: var(--side); display: flex; flex-direction: column;
+      gap: 8px; padding: 0 6px; pointer-events: none;
+    }
+    .tablet-rail.left { left: 0; }
+    .tablet-rail.right { right: 0; }
+    /* Тех-область: слева сводка уровня, справа пауза и звук (туда же переезжает #buttons из main.js). */
+    .tablet-tech, .tablet-buttons {
+      position: relative; align-self: stretch; min-height: 62px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 1px; padding: 6px 8px; border-radius: 6px; color: #2b1a0c;
+      background: linear-gradient(135deg, #f0e0b6, #d6c08c); border: 1px solid #8a6a33;
+      box-shadow: 2px 3px 0 rgba(0, 0, 0, .4); font-size: 12px; line-height: 1.3; text-align: center;
+    }
+    .tablet-tech::before, .tablet-card::before {
+      content: ''; position: absolute; left: 50%; top: 3px; width: 7px; height: 7px; margin-left: -3.5px;
+      border-radius: 50%; background: #b3201c; border: 1px solid #120d0a;
+    }
+    .tt-level { font-size: 14px; font-weight: 700; color: #a01818; }
+    .tt-enemies.locked { font-size: 10px; color: #a01818; }
+    .tablet-haiku {
+      align-self: stretch; padding: 6px 8px; border-radius: 6px; text-align: center; font-size: 10px;
+      font-style: italic; line-height: 1.35; color: #6b5335; background: rgba(240, 224, 182, .82);
+      border: 1px solid #8a6a33; box-shadow: 2px 3px 0 rgba(0, 0, 0, .4);
+    }
+    .tablet-haiku[hidden] { display: none; }
+    .tablet-haiku b { display: block; font-style: normal; font-size: 11px; color: #a01818; }
+    .tablet-buttons { flex-direction: row; gap: 6px; }
+    .tablet-buttons #buttons { position: static; inset: auto; transform: none; visibility: visible; font-size: 12px; }
+    .touch-pause.tablet { position: static; width: 34px; height: 34px; flex: none; }
+    /* Карточка героя — всё, что есть на панели компьютера: фото, имя, очки, жизни, бомбы и взятые бонусы. */
+    .tablet-card {
+      position: relative; align-self: stretch; display: grid; grid-template: auto auto / auto minmax(0, 1fr);
+      gap: 3px 6px; padding: 7px 8px; border-radius: 6px; text-align: left; color: #2b1a0c; font-size: 12px;
+      line-height: 1.3; background: linear-gradient(135deg, #f0e0b6, #d6c08c); border: 1px solid #8a6a33;
+      box-shadow: 2px 3px 0 rgba(0, 0, 0, .4);
+    }
+    .tc-photo { grid-row: span 2; position: relative; width: 46px; align-self: start; }
+    .tc-photo img { display: block; width: 100%; border: 2px solid #f6e7bd; outline: 1px solid #120d0a; filter: sepia(.5) brightness(.95) contrast(.95); }
+    .tc-dead {
+      position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; letter-spacing: .04em; color: #e02424;
+      border: 2px solid #e02424; background: rgba(12, 7, 4, .4); transform: rotate(-8deg);
+    }
+    .tablet-card.dead .tc-dead { display: flex; }
+    .tablet-card.dead .tc-photo img { filter: grayscale(1) brightness(.55); }
+    .tc-name { font-size: 13px; font-weight: 700; }
+    .tc-counts { display: flex; align-items: center; gap: 10px; margin-top: 2px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .tc-counts span { display: inline-flex; align-items: center; gap: 2px; }
+    .tc-heart svg { width: 16px; height: 15px; fill: #b0101c; stroke: #120d0a; stroke-width: 2; vertical-align: -3px; }
+    .tc-bombs img { width: 19px; vertical-align: -4px; }
+    .tc-mods { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: flex-end; }
+    .tc-mod { position: relative; }
+    .tc-mod.off { opacity: .16; }
+    .tc-mod img { width: 22px; }
+    .tc-mod em {
+      position: absolute; right: -3px; bottom: -3px; font-size: 10px; font-style: normal; font-weight: 700;
+      color: #f6e7bd; text-shadow: 0 0 3px #120d0a, 0 0 2px #120d0a;
+    }
+    .tc-revive {
+      display: none; grid-column: 1 / -1; padding: 2px; border: 2px solid #e02424; border-radius: 4px;
+      background: #f6e7bd; color: #a01818; font-size: 10px; font-weight: 700; text-align: center;
+    }
+    .tc-revive.show { display: block; animation: revive-blink 1s steps(2, start) infinite; }
+    @keyframes revive-blink { to { opacity: .45; } }
     #rotate-device {
       display: none; position: absolute; inset: 0; z-index: 100; pointer-events: auto;
       background: #0b0718f5; color: #f6e7bd; align-items: center; justify-content: center;
@@ -126,13 +199,16 @@
       .touch-phone .dpad { width: 144px; height: 144px; left: 14px; bottom: 12px; }
       .touch-phone .touch-actions { right: 15px; bottom: 16px; }
       .touch-phone .touch-bomb { width: 88px; height: 88px; }
-      .touch-tablet #game { top: 48px; left: 172px; right: 172px; }
-      .touch-tablet .touch-controller { width: 172px; gap: 5px; }
-      .touch-tablet .touch-name { margin: 0; font-size: 12px; }
-      .touch-tablet .dpad { width: 130px; height: 130px; }
-      .touch-tablet .touch-bomb { width: 76px; height: 76px; font-size: 11px; }
+      .touch-tablet { --side: clamp(124px, 13vw, 172px); --lift: clamp(52px, 3.4cm, 12vh); }
+      .touch-tablet .touch-controller { gap: 6px; padding-top: 6px; }
+      .touch-tablet .dpad { max-width: 130px; }
+      .touch-tablet .touch-bomb { font-size: 11px; }
       .touch-tablet .touch-small { height: 25px; min-width: 48px; font-size: 10px; }
       .touch-tablet .touch-actions { gap: 4px; }
+      .touch-tablet .touch-pad { gap: 8px; }
+      .tablet-tech, .tablet-buttons, .tablet-card, .tablet-haiku { padding: 5px 6px; font-size: 11px; }
+      .tablet-tech, .tablet-buttons { min-height: 54px; }
+      .tablet-card .tc-photo { width: 38px; }
     }
   </style>
 </head>
@@ -2103,7 +2179,7 @@ function updateModifiers(parts, player) {
 const count = (n) => `× ${n}`;
 const points = (n) => n.toLocaleString('ru-RU');
 
-return { INK: INK, PAPER: PAPER, BUTTONS: BUTTONS, planks: planks, sheet: sheet, heart: heart, addPanel: addPanel, addModifierStrip: addModifierStrip, updateModifiers: updateModifiers, count: count, points: points };
+return { MODIFIERS: MODIFIERS, MODIFIER_KINDS: MODIFIER_KINDS, INK: INK, PAPER: PAPER, BUTTONS: BUTTONS, planks: planks, sheet: sheet, heart: heart, addPanel: addPanel, addModifierStrip: addModifierStrip, updateModifiers: updateModifiers, count: count, points: points };
 })();
 __mods["src/client/js/blastView.js"] = (() => {
 // Бомба и взрыв на экране. Картинки прежние (bomb*.png, explosion.png, flame_*.png); здесь то, что их оживляет:
@@ -6420,8 +6496,144 @@ class GameAudio {
 
 return { GameAudio: GameAudio };
 })();
+__mods["src/client/js/tabletHud.js"] = (() => {
+// Боковые карточки и сводка для планшета: то же самое, что правая панель «блиндаж» на компьютере,
+// только в узких колоннах по бокам поля — поле на планшете занимает весь экран.
+// Картинки берутся из уже загруженных текстур Phaser (бонусы, бомбы, фотографии), новых ресурсов нет.
+
+const { MODIFIER_KINDS, MODIFIERS, count, points } = __mods["src/client/js/bunker.js"];
+
+const MOD_ICON = {
+  bomb: 'bonus_bomb', remote: 'bonus_remote', fire: 'bonus_fire', shield: 'bonus_shield', boots: 'bonus_boots',
+};
+// Сердце жизни — тот же контур, что bunker.heart() рисует на канвасе панели.
+const HEART = '<svg viewBox="-22 -20 44 38" aria-hidden="true"><path d="M0 15C-21 0 -13 -18 0 -7C13 -18 21 0 0 15Z"/></svg>';
+
+let icons = null;      // data URL: текстуры за игру не меняются, рисуем их один раз
+
+// Первый кадр полосы bomb<N>.png — та же связка динамита в цвете героя, что и на панели компьютера.
+function bombIcon(scene, n) {
+  const strip = scene.textures.get(`bomb${n}`).getSourceImage();
+  const canvas = document.createElement('canvas');
+  canvas.width = 49;
+  canvas.height = 49;
+  canvas.getContext('2d').drawImage(strip, 0, 0, 49, 49, 0, 0, 49, 49);
+  return canvas.toDataURL('image/png');
+}
+
+function loadIcons(scene) {
+  if (icons) return icons;
+  icons = { mod: {}, bomb: [], photo: [] };
+  for (const [kind, key] of Object.entries(MOD_ICON)) {
+    icons.mod[kind] = scene.textures.get(key).getSourceImage().toDataURL('image/png');
+  }
+  for (const n of [1, 2]) {
+    icons.bomb[n - 1] = bombIcon(scene, n);
+    icons.photo[n - 1] = ASSETS[`photo${n}.png`];
+  }
+  return icons;
+}
+
+const el = (className, html) => {
+  const node = document.createElement('div');
+  node.className = className;
+  if (html) node.innerHTML = html;
+  return node;
+};
+
+class TabletHud {
+  constructor(scene) {
+    const art = loadIcons(scene);
+    this.tech = el('tablet-tech', '<div class="tt-level"></div><div class="tt-enemies"></div><div class="tt-score"></div>');
+    this.haiku = el('tablet-haiku', '<b></b><span></span>');
+    this.haiku.hidden = true;
+    this.buttons = el('tablet-buttons');
+    this.heroes = [0, 1].map((index) => {
+      const root = el('tablet-card');
+      root.dataset.player = index;
+      root.innerHTML = '<div class="tc-photo"><img alt=""><span class="tc-dead">ПОГИБ</span></div>'
+        + '<div class="tc-info"><div class="tc-name"></div><div class="tc-score"></div>'
+        + `<div class="tc-counts"><span class="tc-heart">${HEART}<b></b></span>`
+        + '<span class="tc-bombs"><img alt=""><b></b></span></div></div>'
+        + '<div class="tc-mods"></div><div class="tc-revive">ВОСКРЕСИТЬ · жми «Оживить»</div>';
+      root.querySelector('.tc-photo img').src = art.photo[index];
+      root.querySelector('.tc-bombs img').src = art.bomb[index];
+      const mods = root.querySelector('.tc-mods');
+      const chips = MODIFIER_KINDS.map((kind) => {
+        const chip = el('tc-mod');
+        chip.dataset.kind = kind;
+        chip.innerHTML = `<img src="${art.mod[kind]}" alt=""><em></em>`;
+        mods.append(chip);
+        return { chip, amount: chip.querySelector('em') };
+      });
+      return {
+        root,
+        chips,
+        name: root.querySelector('.tc-name'),
+        score: root.querySelector('.tc-score'),
+        lives: root.querySelector('.tc-heart b'),
+        bombs: root.querySelector('.tc-bombs b'),
+        revive: root.querySelector('.tc-revive'),
+      };
+    });
+    this.haikuTimer = 0;
+  }
+
+  // Кнопка паузы встаёт в правую тех-область рядом со звуком, туда же переезжает блок #buttons из main.js.
+  mountControls(pauseButton) {
+    const sound = document.getElementById('buttons');
+    pauseButton.classList.add('tablet');
+    this.buttons.append(pauseButton, sound);
+    sound.removeAttribute('style');
+  }
+
+  update(state) {
+    const locked = state.items.some((item) => item.locked);
+    const [level, enemies, score] = this.tech.children;
+    level.textContent = `Уровень ${state.level}`;
+    enemies.textContent = locked ? `Врагов: ${state.enemies.length} — дверь заперта` : `Врагов: ${state.enemies.length}`;
+    enemies.classList.toggle('locked', locked);
+    score.textContent = `Очки: ${points(state.players.reduce((sum, p) => sum + p.score, 0))}`;
+    state.players.forEach((player, i) => {
+      const card = this.heroes[i];
+      card.name.textContent = player.name;
+      card.score.textContent = points(player.score);
+      card.lives.textContent = count(player.lives);
+      card.bombs.textContent = count(player.bombs);
+      card.root.classList.toggle('dead', ['dying', 'dead', 'out'].includes(player.state));
+      card.chips.forEach(({ chip, amount }, k) => {
+        const value = MODIFIERS[MODIFIER_KINDS[k]](player);
+        chip.classList.toggle('off', value === 0);
+        amount.textContent = value > 1 ? String(value) : '';
+      });
+      card.revive.classList.toggle('show', Boolean(state.players[1 - i]?.can_revive));
+    });
+  }
+
+  // Хокку живёт на панели компьютера; на планшете она всплывает в левой колонне и гаснет сама.
+  showHaiku(title, text) {
+    this.haiku.querySelector('b').textContent = title;
+    this.haiku.querySelector('span').textContent = text;
+    this.haiku.hidden = false;
+    clearTimeout(this.haikuTimer);
+    this.haikuTimer = setTimeout(() => { this.haiku.hidden = true; }, 9000);
+  }
+
+  destroy() {
+    clearTimeout(this.haikuTimer);
+    const sound = document.getElementById('buttons');
+    if (sound && sound.parentElement !== document.body) {
+      document.body.append(sound);
+      sound.removeAttribute('style');
+    }
+  }
+}
+
+return { TabletHud: TabletHud };
+})();
 __mods["src/client/js/touch.js"] = (() => {
 const { deviceProfile } = __mods["src/client/js/device.js"];
+const { TabletHud } = __mods["src/client/js/tabletHud.js"];
 
 const DIRS = [['up', '↑'], ['left', '←'], ['right', '→'], ['down', '↓']];
 const NAMES = ['Иван', 'Игорь'];
@@ -6445,11 +6657,13 @@ function controller(player, compact) {
   name.className = 'touch-name';
   name.textContent = NAMES[player];
   const pad = document.createElement('div');
-  pad.className = 'dpad';
-  for (const [dir, arrow] of DIRS) pad.append(button(`dpad-key dir-${dir}`, arrow, `${NAMES[player]}: ${dir}`, { dir, player }));
+  pad.className = 'touch-pad';
+  const dpad = document.createElement('div');
+  dpad.className = 'dpad';
+  for (const [dir, arrow] of DIRS) dpad.append(button(`dpad-key dir-${dir}`, arrow, `${NAMES[player]}: ${dir}`, { dir, player }));
   const center = document.createElement('div');
   center.className = 'dpad-center';
-  pad.append(center);
+  dpad.append(center);
   const actions = document.createElement('div');
   actions.className = 'touch-actions';
   const bomb = button('touch-bomb', 'БОМБА', `${NAMES[player]}: поставить бомбу`, { action: 'bomb', player });
@@ -6460,7 +6674,8 @@ function controller(player, compact) {
     button('touch-small touch-revive', 'Оживить', `${NAMES[player]}: воскресить напарника`, { action: 'revive', player }),
   );
   actions.append(bomb, utility);
-  root.append(name, pad, actions);
+  pad.append(name, dpad, actions);
+  root.append(pad);
   return root;
 }
 
@@ -6478,12 +6693,19 @@ class TouchUI {
     this.root.hidden = false;
     document.body.classList.add('touch-game', `touch-${this.profile}`, players === 2 ? 'two-players' : 'one-player');
 
-    this.hud = document.createElement('div');
-    this.hud.id = 'touch-hud';
-    this.hud.innerHTML = '<div class="hud-player hud-p0"></div><div class="hud-center"></div><div class="hud-player hud-p1"></div>';
+    this.hud = null;
+    this.tablet = this.profile === 'tablet' ? new TabletHud(scene) : null;
     this.pause = button('touch-pause', 'Ⅱ', 'Пауза', { action: 'pause' });
-    this.hud.append(this.pause);
-    this.root.append(this.hud);
+    if (this.tablet) {
+      // на планшете верхней полосы нет: сводка и карточки уезжают в боковые колонны
+      this.tablet.mountControls(this.pause);
+    } else {
+      this.hud = document.createElement('div');
+      this.hud.id = 'touch-hud';
+      this.hud.innerHTML = '<div class="hud-player hud-p0"></div><div class="hud-center"></div><div class="hud-player hud-p1"></div>';
+      this.hud.append(this.pause);
+      this.root.append(this.hud);
+    }
 
     this.controlsLayer = document.createElement('div');
     this.controlsLayer.id = 'touch-controls';
@@ -6492,6 +6714,7 @@ class TouchUI {
     if (players === 2) this.controlsLayer.append(controller(1, false));
     else if (this.profile === 'tablet') first.classList.add('single-tablet');
     this.root.append(this.controlsLayer);
+    if (this.tablet) this.mountCards(players);
 
     this.rotate = document.createElement('div');
     this.rotate.id = 'rotate-device';
@@ -6560,16 +6783,41 @@ class TouchUI {
     this.pointers.delete(event.pointerId);
   }
 
+  // Планшет: сводка и карточка игрока встают в его боковую колонну, а в игре на одного
+  // боковые области отдельные (слева сводка и карточка, справа кнопки) — управление лежит поверх поля.
+  mountCards(players) {
+    const columns = [...this.controlsLayer.querySelectorAll('.touch-controller')];
+    if (players === 2) {
+      columns.forEach((column, index) => {
+        column.prepend(index === 0 ? this.tablet.tech : this.tablet.buttons, this.tablet.heroes[index].root);
+        if (index === 0) column.insertBefore(this.tablet.haiku, column.querySelector('.touch-pad'));
+      });
+      return;
+    }
+    const rails = ['left', 'right'].map((side) => {
+      const rail = document.createElement('div');
+      rail.className = `tablet-rail ${side}`;
+      this.root.append(rail);
+      return rail;
+    });
+    rails[0].append(this.tablet.tech, this.tablet.heroes[0].root, this.tablet.haiku);
+    rails[1].append(this.tablet.buttons);
+  }
+
   update(state) {
     this.checkOrientation();
-    const p0 = this.hud.querySelector('.hud-p0');
-    const center = this.hud.querySelector('.hud-center');
-    const p1 = this.hud.querySelector('.hud-p1');
-    const format = (player) => `<b>${player.name}</b><span>♥ ${player.lives} · Бомбы ${player.bombs} · ${player.score.toLocaleString('ru-RU')}</span>`;
-    p0.innerHTML = format(state.players[0]);
-    center.innerHTML = `<b>УРОВЕНЬ ${state.level}</b><span>Врагов: ${state.enemies.length}</span>`;
-    p1.innerHTML = state.players[1] ? format(state.players[1]) : '';
-    this.hud.classList.toggle('single', !state.players[1]);
+    if (this.tablet) {
+      this.tablet.update(state);
+    } else {
+      const p0 = this.hud.querySelector('.hud-p0');
+      const center = this.hud.querySelector('.hud-center');
+      const p1 = this.hud.querySelector('.hud-p1');
+      const format = (player) => `<b>${player.name}</b><span>♥ ${player.lives} · Бомбы ${player.bombs} · ${player.score.toLocaleString('ru-RU')}</span>`;
+      p0.innerHTML = format(state.players[0]);
+      center.innerHTML = `<b>УРОВЕНЬ ${state.level}</b><span>Врагов: ${state.enemies.length}</span>`;
+      p1.innerHTML = state.players[1] ? format(state.players[1]) : '';
+      this.hud.classList.toggle('single', !state.players[1]);
+    }
     for (const player of state.players) {
       const root = this.controlsLayer.querySelector(`.player-${player.index}`);
       root?.querySelector('.touch-remote')?.classList.toggle('available', player.remote);
@@ -6590,6 +6838,10 @@ class TouchUI {
     }
   }
 
+  showHaiku(title, text) {
+    this.tablet?.showHaiku(title, text);
+  }
+
   releaseAll() {
     for (const held of this.pointers.values()) {
       if (held.dir) this.controls.release(held.player, held.dir);
@@ -6608,6 +6860,7 @@ class TouchUI {
     this.root.removeEventListener('contextmenu', this.onContext);
     window.removeEventListener('resize', this.onOrientation);
     window.removeEventListener('orientationchange', this.onOrientation);
+    this.tablet?.destroy();  // #buttons из main.js переехал в колонку — возвращаем его в body до очистки
     this.root.innerHTML = '';
     this.root.hidden = true;
     document.body.classList.remove('touch-game', 'touch-phone', 'touch-tablet', 'two-players', 'one-player');
@@ -6688,6 +6941,7 @@ class GameScene extends Phaser.Scene {
       onQuit: () => this.quit(),
     });
     this.touch = isTouch() ? new TouchUI(this, this.net, this.controls, this.playerCount) : null;
+    this.showHaiku(START_HAIKU.title, START_HAIKU.text);
     const offState = this.net.onState((state) => this.onState(state));
     this.events.once('shutdown', () => {
       offState();
@@ -6714,7 +6968,16 @@ class GameScene extends Phaser.Scene {
   }
 
   createHud() {
-    // правая панель «блиндаж», см. bunker.js; на листке «ВОСКРЕСИТЬ» — клавиша того, кто может поднять напарника
+    // правая панель «блиндаж», см. bunker.js; на листке «ВОСКРЕСИТЬ» — клавиша того, кто может поднять напарника.
+    // На сенсоре панели нет: поле занимает весь экран, а всё её содержимое рисуют боковые карточки (tabletHud.js).
+    this.banners = new Banners(this);   // «ПРИГОТОВЬТЕСЬ» и «ПАУЗА» — доски с трафаретом, см. banners.js
+    this.message = this.add.text(FIELD_X + FIELD_SIZE / 2, 290, '',
+      textStyle(44, '#ffcc00', { stroke: '#000000', strokeThickness: 6, align: 'center' }))
+      .setOrigin(0.5).setDepth(DEPTH.overlay);
+    if (isTouch()) {
+      this.panel = null;
+      return;
+    }
     const keys = loadBindings();
     this.panel = addPanel(this, this.playerCount,
       HERO_NAMES.map((name, i) => ({ name, key: keyLabel(keys[i].revive) })));
@@ -6722,25 +6985,23 @@ class GameScene extends Phaser.Scene {
       hero.name.setText(HERO_NAMES[i]);
       hero.modifiers = this.createModifiers(i);
     });
-    this.showHaiku(START_HAIKU.title, START_HAIKU.text);
 
     // номер версии — мелко в самом низу панели
     gameVersion.then((version) => {
       if (version && this.panel.version.active) this.panel.version.setText(`v${version}`);
     });
-
-    this.banners = new Banners(this);   // «ПРИГОТОВЬТЕСЬ» и «ПАУЗА» — доски с трафаретом, см. banners.js
-    this.message = this.add.text(FIELD_X + FIELD_SIZE / 2, 290, '',
-      textStyle(44, '#ffcc00', { stroke: '#000000', strokeThickness: 6, align: 'center' }))
-      .setOrigin(0.5).setDepth(DEPTH.overlay);
   }
 
   createModifiers(index) {
     return addModifierStrip(this, index);
   }
 
-  // Хокку живёт на правой панели, на своём листке.
+  // Хокку живёт на правой панели, на своём листке; на планшете — в левой боковой области.
   showHaiku(title, text) {
+    if (!this.panel) {
+      this.touch?.showHaiku(title, text);
+      return;
+    }
     const { noteTitle, note } = this.panel;
     noteTitle.setText(title);
     note.setText(text);
@@ -6989,8 +7250,7 @@ class GameScene extends Phaser.Scene {
         const saviour = this.curr.players[event.by];
         this.popup(cellCenterX(saviour.x), cellTop(saviour.y) - 30, pick(REVIVE_CRIES[event.by]),
           HERO_COLORS[event.by], 3000, 24);
-        const { lives } = this.panel.heroes[event.by];
-        this.popup(lives.x - 60, lives.y - 20, '−1 жизнь', '#ff6666');
+        this.lifePopup(event.by, '−1 жизнь', '#ff6666');
         break;
       }
       case 'level_done':
@@ -7003,11 +7263,9 @@ class GameScene extends Phaser.Scene {
         this.popup(cellCenterX(event.x), cellTop(event.y), text, color);
         break;
       }
-      case 'extra_life': {
-        const { lives } = this.panel.heroes[event.player];
-        this.popup(lives.x - 60, lives.y - 20, '+1 жизнь', '#66ff66');
+      case 'extra_life':
+        this.lifePopup(event.player, '+1 жизнь', '#66ff66');
         break;
-      }
       default:
         break;
     }
@@ -7062,6 +7320,7 @@ class GameScene extends Phaser.Scene {
   }
 
   updateHud(state) {
+    if (!this.panel) return;   // на планшете счётчики рисуют боковые карточки
     const { title, line1, line2, heroes } = this.panel;
     title.setText(`Уровень ${state.level}`);
     const locked = state.items.some((i) => i.locked);
@@ -7080,6 +7339,17 @@ class GameScene extends Phaser.Scene {
       const offer = Boolean(state.players[1 - i]?.can_revive);
       hero.revive.forEach((part) => part.setVisible(offer));
     });
+  }
+
+  // «+1 жизнь» / «−1 жизнь»: на компьютере — у счётчика на панели, на сенсоре — над самим героем.
+  lifePopup(index, text, color) {
+    if (this.panel) {
+      const { lives } = this.panel.heroes[index];
+      this.popup(lives.x - 60, lives.y - 20, text, color);
+      return;
+    }
+    const hero = this.curr.players[index];
+    this.popup(cellCenterX(hero.x), cellTop(hero.y) - 46, text, color);
   }
 
   updateOverlay(state) {
@@ -7299,6 +7569,10 @@ document.addEventListener('fullscreenchange', () => {
 const BUTTONS_FONT = 12;                       // размер шрифта кнопок в точках игры
 const buttons = document.getElementById('buttons');
 const placeButtons = () => {
+  if (buttons.parentElement !== document.body) {
+    buttons.removeAttribute('style');   // на планшете блок переехал в правую тех-область, им рулит CSS
+    return;
+  }
   if (isTouch()) {
     buttons.style.left = 'auto';
     buttons.style.right = '54px';

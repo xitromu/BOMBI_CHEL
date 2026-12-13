@@ -72,6 +72,10 @@ document.addEventListener('fullscreenchange', () => {
 const BUTTONS_FONT = 12;                       // размер шрифта кнопок в точках игры
 const buttons = document.getElementById('buttons');
 const placeButtons = () => {
+  if (buttons.parentElement !== document.body) {
+    buttons.removeAttribute('style');   // на планшете блок переехал в правую тех-область, им рулит CSS
+    return;
+  }
   if (isTouch()) {
     buttons.style.left = 'auto';
     buttons.style.right = '54px';

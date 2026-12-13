@@ -5,14 +5,14 @@
 import { DETAIL, addCanvas, canvasTexture } from './canvasTexture.js';
 import { CELL, DEPTH, FONT, HEIGHT, PANEL_X, WIDTH, textStyle } from './layout.js';
 
-const MODIFIERS = {
+export const MODIFIERS = {
   bomb: (p) => Math.max(0, p.capacity - 3),
   remote: (p) => Number(p.remote),
   fire: (p) => Math.max(0, p.radius - 2),
   shield: (p) => Number(p.armor),
   boots: (p) => Number(p.boots),
 };
-const MODIFIER_KINDS = Object.keys(MODIFIERS);
+export const MODIFIER_KINDS = Object.keys(MODIFIERS);
 
 export const INK = '#120d0a';
 export const PAPER = { text: '#2b1a0c', dim: '#6b5335', accent: '#a01818', photo: '#cdb98a', light: '#f6e7bd' };

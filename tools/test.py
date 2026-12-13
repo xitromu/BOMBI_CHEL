@@ -147,6 +147,16 @@ def test_phone(page: Page, url: str) -> None:
     assert page.js("document.querySelectorAll('.touch-controller').length === 1")
 
 
+def tablet_grant(page: Page) -> None:
+    """Выдаёт Ивану всё, что можно взять, и губит Игоря — карточки должны показать то же, что панель на ПК.
+    Поставленные бомбы снимаем, чтобы счётчик «доступно» зависел только от вместимости."""
+    page.js("""(() => { const g = bombersys.registry.get('net').game;
+      const p = g.players[0]; p.capacity = 6; p.radius = 4; p.armor = 1; p.boots = 2; p.remote = true;
+      const q = g.players[1]; g.kill(q, false, 'enemy'); q.state = 'dead';
+      g.bombs.clear();
+      bombersys.registry.get('net').emitState(); return true; })()""")
+
+
 def test_tablet(page: Page, url: str) -> None:
     metrics(page, 1024, 768, True)
     navigate(page, url)
@@ -156,10 +166,25 @@ def test_tablet(page: Page, url: str) -> None:
     clear_enemies(page)
     assert page.js("document.body.classList.contains('touch-tablet')")
     assert page.js("document.querySelectorAll('.touch-controller').length === 2")
-    hud_buttons = page.js("(() => { const hud = document.querySelector('.hud-p1').getBoundingClientRect(); const buttons = document.querySelector('#buttons').getBoundingClientRect(); return { hudRight: hud.right, buttonsLeft: buttons.left }; })()")
-    assert hud_buttons['hudRight'] <= hud_buttons['buttonsLeft'], f'Счёт Игоря перекрыт кнопками: {hud_buttons}'
-    tablet_box = page.js("(() => { const r = document.querySelector('#game canvas').getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: innerWidth }; })()")
-    assert tablet_box['left'] >= 195 and tablet_box['right'] <= tablet_box['width'] - 195, f'Поле планшета налезает на контроллеры: {tablet_box}'
+    assert not page.js("document.querySelector('#touch-hud')"), 'На планшете осталась верхняя полоса'
+    layout = page.js("""(() => { const box = (sel) => { const r = document.querySelector(sel).getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
+      const canvas = box('#game canvas');
+      return { canvas, view: innerHeight, card0: box('.tablet-card[data-player="0"]'),
+        card1: box('.tablet-card[data-player="1"]'), buttons: box('#buttons'),
+        dpad: box('.player-0 .dpad'), bomb: box('.player-1 [data-action="bomb"]') }; })()""")
+    canvas = layout['canvas']
+    assert canvas['bottom'] - canvas['top'] > 700, f'Поле планшета стало меньше: {canvas}'
+    assert abs(canvas['top'] - (layout['view'] - canvas['bottom'])) < 2, f'Над полем осталась полоса: {canvas}'
+    for side in ('card0', 'card1'):
+        card = layout[side]
+        assert card['right'] <= layout['canvas']['left'] or card['left'] >= layout['canvas']['right'], \
+            f'Карточка {side} налезла на поле: {card}'
+        assert abs(layout['card0']['top'] - layout['card1']['top']) < 6, 'Карточки игроков не на одной высоте'
+    assert layout['buttons']['top'] < 60, f"Кнопки звука не сверху: {layout['buttons']}"
+    for part in ('dpad', 'bomb'):
+        lift = layout['view'] - layout[part]['bottom']
+        assert lift > 90, f'Управление {part} не поднято от нижнего края: {lift}px'
     first = touch_point(page, '.player-0 [data-dir="right"]', 1)
     second = touch_point(page, '.player-1 [data-dir="left"]', 2)
     touch_start(page, [first])
@@ -173,14 +198,50 @@ def test_tablet(page: Page, url: str) -> None:
     touch_start(page, [first, second])
     touch_end(page)
     wait_js(page, "(() => { const g = bombersys.registry.get('net').game; return [0, 1].every(owner => [...g.bombs.values()].some(b => b.owner === owner)); })()")
+    tablet_grant(page)
+    cards = page.js("""(() => { const card = document.querySelector('.tablet-card[data-player="0"]');
+      const text = (sel) => card.querySelector(sel).textContent.trim();
+      return { name: text('.tc-name'), score: text('.tc-score'), lives: text('.tc-heart'), bombs: text('.tc-bombs'),
+        mods: [...card.querySelectorAll('.tc-mod')].map((m) => [m.dataset.kind, !m.classList.contains('off'), m.querySelector('em').textContent]),
+        dead: card.classList.contains('dead'),
+        foe: document.querySelector('.tablet-card[data-player="1"]').classList.contains('dead'),
+        revive: document.querySelector('.tablet-card[data-player="1"] .tc-revive').classList.contains('show'),
+        tech: [...document.querySelector('.tablet-tech').children].map((n) => n.textContent.trim()) }; })()""")
+    assert cards['name'] == 'Иван' and cards['lives'].endswith('5') and cards['bombs'].endswith('6'), cards
+    assert cards['score'].isdigit() or ' ' in cards['score'], f'Очки не подписаны: {cards}'
+    assert [kind for kind, taken, _ in cards['mods']] == ['bomb', 'remote', 'fire', 'shield', 'boots'], cards['mods']
+    assert all(taken for _, taken, _ in cards['mods']), f'Взятые бонусы не показаны: {cards["mods"]}'
+    assert dict((k, n) for k, _, n in cards['mods'])['bomb'] == '3', f'Число сверх трёх бомб не подписано: {cards["mods"]}'
+    assert not cards['dead'] and cards['foe'] and cards['revive'], f'Штамп и листок «ВОСКРЕСИТЬ»: {cards}'
+    assert cards['tech'][0] == 'Уровень 1' and 'Врагов' in cards['tech'][1] and 'Очки' in cards['tech'][2], cards['tech']
+    pause = touch_point(page, '.touch-pause', 5)
+    touch_start(page, [pause])
+    touch_end(page)
+    wait_js(page, "bombersys.registry.get('net').game?.phase === 'paused'")
+    touch_start(page, [pause])
+    touch_end(page)
+    wait_js(page, "bombersys.registry.get('net').game?.phase === 'playing'")
     key(page, 'Escape')
-    wait_js(page, "bombersys.scene.isActive('menu')")
+    wait_js(page, "bombersys.scene.isActive('menu') && document.getElementById('buttons').parentElement === document.body")
     metrics(page, 768, 1024, True)
     key(page, 'Digit2')
     wait_js(page, "bombersys.registry.get('net').game?.players.length === 2")
     wait_js(page, "document.querySelector('#rotate-device.visible') && bombersys.registry.get('net').game?.phase === 'paused'", 10)
     metrics(page, 1024, 768, True)
     wait_js(page, "!document.querySelector('#rotate-device.visible') && bombersys.registry.get('net').game?.phase === 'playing'", 10)
+    key(page, 'Escape')
+    wait_js(page, "bombersys.scene.isActive('menu')")
+    key(page, 'Digit1')
+    wait_js(page, "bombersys.registry.get('net').game?.players.length === 1")
+    solo = page.js("""(() => { const box = (sel) => { const r = document.querySelector(sel).getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
+      const canvas = box('#game canvas');
+      return { card: box('.tablet-card[data-player="0"]'), absent: !document.querySelector('.tablet-card[data-player="1"]'),
+        canvas, dpad: box('.player-0 .dpad'), bomb: box('.player-0 [data-action="bomb"]'), view: innerHeight }; })()""")
+    assert solo['absent'], 'В игре на одного вторая карточка не скрыта'
+    assert solo['card']['right'] <= solo['canvas']['left'], f"Карточка Ивана налезла на поле: {solo}"
+    assert solo['view'] - solo['dpad']['bottom'] > 90 and solo['view'] - solo['bomb']['bottom'] > 90, \
+        f"Управление одного игрока не поднято: {solo}"
     key(page, 'Escape')
     wait_js(page, "bombersys.scene.isActive('menu')")
 
