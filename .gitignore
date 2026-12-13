@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+mockups/serve.log
+promo/work/
+tests/.engine.html

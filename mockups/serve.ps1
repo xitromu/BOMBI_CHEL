@@ -1,0 +1,5 @@
+Set-Location 'C:\projects\BOMBI_CHEL'
+$env:PYTHONIOENCODING = 'utf-8'
+Write-Host 'BOMBI_CHEL mockups: http://127.0.0.1:8765/mockups/touch-layouts.html?v=1'
+Write-Host 'Close this window to stop the local server.'
+python -u -m http.server 8765 --bind 127.0.0.1 2>&1 | Tee-Object -FilePath 'C:\projects\BOMBI_CHEL\mockups\serve.log'

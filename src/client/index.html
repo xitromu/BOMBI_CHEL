@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0d0618">
+  <meta name="description" content="BOMBERSYS — неоновый Bomberman для компьютера и планшета. Один игрок или вдвоём за одним устройством.">
+  <title>BOMBERSYS · BOMBI_CHEL</title>
+  <link rel="icon" href="data:image/png;base64,__ICON__">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; background: #05030a; overflow: hidden; }
+    body { font-family: Arial, Helvetica, sans-serif; overscroll-behavior: none; }
+    button { -webkit-tap-highlight-color: transparent; }
+    #game { width: 100vw; height: 100vh; }
+    #game canvas { display: block; }
+    .touch-game #game { display: flex; align-items: center; justify-content: center; }
+    .touch-game #game canvas {
+      margin: 0 !important; width: auto !important; height: auto !important;
+      max-width: 100%; max-height: 100%;
+    }
+    #buttons {
+      position: fixed; z-index: 30; display: flex; gap: .3em; white-space: nowrap;
+      transform: translate(-50%, -50%); visibility: hidden;
+    }
+    #buttons button {
+      padding: .35em .6em; font: 1em Arial, sans-serif; color: #f6e7bd;
+      background: rgba(18, 13, 10, .72); border: 1px solid #8a6a33; border-radius: .4em;
+      cursor: pointer; opacity: .88;
+    }
+    #touch-ui { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+    #touch-ui[hidden] { display: none; }
+    #touch-ui button { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+    #touch-hud {
+      position: absolute; left: 0; right: 0; top: 0; height: 52px; display: grid;
+      grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 5px 104px 5px 12px;
+      color: #e8f5ff; background: linear-gradient(180deg, #171326 0%, #0b0915 100%);
+      border-bottom: 1px solid #4e4071; pointer-events: none; font-size: 13px;
+    }
+    .hud-player { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+    .hud-player b { color: #66d9ff; font-size: 14px; }
+    .hud-player span { white-space: nowrap; font-size: 11px; color: #c5bed6; }
+    .hud-p1 { text-align: right; }
+    .hud-p1 b { color: #9bf47d; }
+    .hud-center { text-align: center; display: flex; flex-direction: column; color: #ffe16d; }
+    .hud-center span { font-size: 10px; color: #b8abc9; }
+    .touch-tablet.two-players #touch-hud { padding-left: 52px; padding-right: 144px; }
+    #touch-hud.single .hud-p1 { display: none; }
+    .touch-pause {
+      position: absolute; right: 9px; top: 8px; width: 36px; height: 36px; border-radius: 9px;
+      color: #eee8ff; background: #211a35; border: 1px solid #6c5a8f; font-size: 19px;
+    }
+    #touch-controls { position: absolute; inset: 52px 0 0; pointer-events: none; }
+    .touch-controller { position: absolute; color: #66d9ff; pointer-events: none; }
+    .touch-name { text-align: center; font-weight: 700; font-size: 14px; letter-spacing: .08em; margin-bottom: 10px; }
+    .player-1 { color: #9bf47d; }
+    .dpad {
+      position: relative; width: 166px; height: 166px; display: grid;
+      grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 3px; pointer-events: none;
+    }
+    .dpad-key {
+      display: flex; align-items: center; justify-content: center; padding: 0;
+      border: 1px solid #38758f; color: #bceeff; background: linear-gradient(145deg, #1b4058, #112638);
+      box-shadow: inset 0 0 16px #4ac6ee12, 0 3px 8px #0008; font-size: 31px; line-height: 1;
+    }
+    .player-1 .dpad-key { border-color: #4c863d; color: #d0ffc0; background: linear-gradient(145deg, #2c5029, #172e1b); }
+    .dpad-key.pressed { filter: brightness(1.55); transform: scale(.94); box-shadow: 0 0 18px currentColor; }
+    .dir-up { grid-area: 1 / 2; border-radius: 14px 14px 5px 5px; }
+    .dir-left { grid-area: 2 / 1; border-radius: 14px 5px 5px 14px; }
+    .dir-right { grid-area: 2 / 3; border-radius: 5px 14px 14px 5px; }
+    .dir-down { grid-area: 3 / 2; border-radius: 5px 5px 14px 14px; }
+    .dpad-center { grid-area: 2 / 2; margin: 8px; border-radius: 50%; background: #14293a; border: 1px solid #315d74; }
+    .player-1 .dpad-center { background: #203b22; border-color: #4c763e; }
+    .touch-actions { display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+    .touch-bomb {
+      width: 100px; height: 100px; border-radius: 50%; color: #ffe680;
+      border: 3px solid #e8c958; background: radial-gradient(circle at 38% 30%, #59445f, #21182d 58%, #090711 72%);
+      box-shadow: 0 0 0 6px #bd9e3620, inset 0 0 18px #000b, 0 5px 12px #0009;
+      font-size: 13px; font-weight: 800; letter-spacing: .03em;
+    }
+    .touch-bomb.pressed { transform: scale(.92); filter: brightness(1.4); box-shadow: 0 0 24px #ffe16d88; }
+    .touch-utility { display: flex; gap: 5px; pointer-events: none; }
+    .touch-small {
+      min-width: 54px; height: 30px; padding: 0 8px; border-radius: 8px; font-size: 11px;
+      color: #b8abc9; border: 1px solid #55466c; background: #171224;
+    }
+    .touch-small.available { color: #ffe680; border-color: #d5b94f; box-shadow: 0 0 10px #ffe16d33; }
+    .touch-small.pressed { filter: brightness(1.5); }
+    .touch-controller.inactive .dpad, .touch-controller.inactive .touch-bomb { opacity: .45; }
+    .touch-phone #game { position: fixed; top: 52px; left: 0; width: 100vw; height: min(100vw, calc(100vh - 320px)); }
+    .touch-phone .touch-controller.compact { inset: 0; }
+    .touch-phone .touch-name { display: none; }
+    .touch-phone .dpad { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); width: 174px; height: 174px; }
+    .touch-phone .touch-actions { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); }
+    .touch-phone .touch-bomb { width: 112px; height: 112px; }
+    .touch-phone #volume-down, .touch-phone #volume-up, .touch-tablet #volume-down, .touch-tablet #volume-up { display: none; }
+    .touch-tablet #game { position: fixed; top: 52px; left: 196px; right: 196px; bottom: 0; width: auto; height: auto; }
+    .touch-tablet .touch-controller { top: 0; bottom: 0; width: 196px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+    .touch-tablet .player-0 { left: 0; }
+    .touch-tablet .player-1 { right: 0; }
+    .touch-tablet .touch-actions { gap: 9px; }
+    .touch-tablet .touch-bomb { width: 94px; height: 94px; }
+    .touch-tablet .single-tablet { left: 0; right: 0; width: auto; display: block; }
+    .touch-tablet .single-tablet .touch-name { display: none; }
+    .touch-tablet .single-tablet .dpad { position: absolute; left: 18px; bottom: 34px; }
+    .touch-tablet .single-tablet .touch-actions { position: absolute; right: 20px; bottom: 40px; }
+    #rotate-device {
+      display: none; position: absolute; inset: 0; z-index: 100; pointer-events: auto;
+      background: #0b0718f5; color: #f6e7bd; align-items: center; justify-content: center;
+      flex-direction: column; gap: 12px; text-align: center; padding: 30px;
+    }
+    #rotate-device.visible { display: flex; }
+    #rotate-device .rotate-icon { font-size: 72px; color: #66d9ff; }
+    #rotate-device strong { font-size: 25px; }
+    #rotate-device span { color: #b9a9cf; font-size: 16px; }
+    @media (max-width: 380px) and (orientation: portrait) {
+      .touch-phone .dpad { width: 154px; height: 154px; left: 10px; }
+      .touch-phone .touch-bomb { width: 96px; height: 96px; }
+      .touch-phone .touch-actions { right: 10px; }
+      #touch-hud { font-size: 11px; }
+    }
+    @media (orientation: landscape) and (max-height: 600px) {
+      .touch-phone #game { top: 48px; left: 170px; right: 170px; bottom: 0; width: auto; height: auto; }
+      .touch-phone #touch-hud { height: 48px; }
+      .touch-phone #touch-controls { inset: 48px 0 0; }
+      .touch-phone .dpad { width: 144px; height: 144px; left: 14px; bottom: 12px; }
+      .touch-phone .touch-actions { right: 15px; bottom: 16px; }
+      .touch-phone .touch-bomb { width: 88px; height: 88px; }
+      .touch-tablet #game { top: 48px; left: 172px; right: 172px; }
+      .touch-tablet .touch-controller { width: 172px; gap: 5px; }
+      .touch-tablet .touch-name { margin: 0; font-size: 12px; }
+      .touch-tablet .dpad { width: 130px; height: 130px; }
+      .touch-tablet .touch-bomb { width: 76px; height: 76px; font-size: 11px; }
+      .touch-tablet .touch-small { height: 25px; min-width: 48px; font-size: 10px; }
+      .touch-tablet .touch-actions { gap: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+  <div id="buttons">
+    <button id="volume-down" type="button" tabindex="-1" title="Тише">−</button>
+    <button id="sound" type="button" tabindex="-1" title="Звук и музыка"></button>
+    <button id="volume-up" type="button" tabindex="-1" title="Громче">+</button>
+    <button id="fullscreen" type="button" tabindex="-1" title="На весь экран">⛶</button>
+  </div>
+  <div id="touch-ui" hidden></div>
+  <!--ASSETS-->
+  <!--PHASER-->
+  <!--GAME-->
+</body>
+</html>

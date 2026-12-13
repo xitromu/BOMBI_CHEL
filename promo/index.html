@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#100524">
+<title>BOMBERSYS · Проморолик</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+         padding: 28px 16px; background: radial-gradient(circle at 50% 20%, #351064, #100524 58%, #05030a); color: #fff;
+         font: 600 18px/1.4 system-ui, sans-serif; text-align: center; }
+  h1 { margin: 0; color: #ffe16d; font-size: clamp(25px, 4vw, 42px); letter-spacing: .08em; text-shadow: 0 0 22px #ff3b9d; }
+  video { display: block; width: min(94vw, 1280px); aspect-ratio: 16 / 9; border: 2px solid #714cb1; border-radius: 14px;
+          box-shadow: 0 18px 60px #000, 0 0 34px #ff2aa833; background: #000; }
+  p { margin: 0; }
+  a { color: #8ee8ff; text-underline-offset: 4px; }
+  a:hover { color: #ffe16d; }
+  .play { display: inline-block; padding: 10px 24px; border-radius: 9px; background: #6634aa; color: #fff; text-decoration: none; }
+</style>
+</head>
+<body>
+<h1>BOMBERSYS</h1>
+<video controls playsinline preload="metadata" poster="poster.jpg">
+  <source src="out/BOMBERSYS-promo.mp4" type="video/mp4">
+</video>
+<p><a class="play" href="../">▶ Играть в BOMBERSYS</a></p>
+<p><a href="out/BOMBERSYS-promo.mp4" download>Скачать ролик 720p</a></p>
+</body>
+</html>
