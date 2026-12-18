@@ -55,7 +55,7 @@ export class MenuScene extends Phaser.Scene {
     if (!touch) this.add.text(CENTER_X, 470,
       `Иван —  ${describe(keys[0])}\nИгорь —  ${describe(keys[1])}\n`
       + `воскресить напарника:  Иван — ${keyLabel(keys[0].revive)},   Игорь — ${keyLabel(keys[1].revive)}\n\n`
-      + 'P — пауза,   Esc — в меню,   M — звук,   − / + — громкость',
+      + 'P — пауза,   Esc — настройка клавиш прямо из игры (Q — в меню),   M — звук,   − / + — громкость',
       textStyle(19, '#cccccc', { align: 'center', lineSpacing: 6 })).setOrigin(0.5, 0);
 
     // Номер версии внизу — чтобы сразу видеть, какая версия открыта (нет его — браузер показывает старую).

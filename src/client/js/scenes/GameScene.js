@@ -71,7 +71,12 @@ export class GameScene extends Phaser.Scene {
 
     this.controls = new Controls(this, this.playerCount, this.net, {
       onPause: () => this.net.send({ type: 'pause' }),
-      onQuit: () => this.quit(),
+      onSettings: () => this.openSettings(),
+    });
+    // Вернулись с настройки клавиш: раскладка могла измениться, а партия продолжается с того же места.
+    this.events.on('resume', () => {
+      this.controls.reload();
+      if (this.net.game?.phase === 'paused') this.net.send({ type: 'pause' });
     });
     this.touch = isTouch() ? new TouchUI(this, this.net, this.controls, this.playerCount) : null;
     this.showHaiku(START_HAIKU.title, START_HAIKU.text);
@@ -90,6 +95,15 @@ export class GameScene extends Phaser.Scene {
     this.finished = true;
     this.net.send({ type: 'quit' });
     this.scene.start('menu');
+  }
+
+  // Esc в игре — не выход: игра замирает, поверх открывается настройка клавиш. Оттуда Esc возвращает
+  // на то же место, а «В меню» (Q) уже действительно заканчивает партию.
+  openSettings() {
+    if (this.net.game?.phase === 'playing') this.net.send({ type: 'pause' });
+    this.scene.pause();
+    this.scene.launch('keys', { back: 'game' });
+    this.scene.bringToTop('keys');   // иначе поле, стоящее в списке сцен выше, рисуется поверх настроек
   }
 
   // ------------------------------------------------------------ неподвижные части

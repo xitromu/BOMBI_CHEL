@@ -108,6 +108,14 @@ def test_desktop(page: Page, url: str) -> None:
     key(page, 'KeyP')
     wait_js(page, "bombersys.registry.get('net').game.phase === 'playing'")
     key(page, 'Escape')
+    wait_js(page, "bombersys.scene.isActive('keys') && bombersys.scene.isPaused('game') && bombersys.registry.get('net').game.phase === 'paused'")
+    frozen = game_state(page)
+    key(page, 'Escape')
+    wait_js(page, "!bombersys.scene.isActive('keys') && !bombersys.scene.isPaused('game') && bombersys.registry.get('net').game.phase === 'playing'")
+    assert game_state(page)['players'] == frozen['players'], f'Esc из настроек вернул не на то место: {frozen}'
+    key(page, 'Escape')
+    wait_js(page, "bombersys.scene.isActive('keys') && bombersys.scene.isPaused('game')")
+    key(page, 'KeyQ')
     wait_js(page, "bombersys.scene.isActive('menu') && !bombersys.registry.get('net').game")
     key(page, 'Digit2')
     wait_js(page, "bombersys.registry.get('net').game?.players.length === 2")
@@ -120,6 +128,8 @@ def test_desktop(page: Page, url: str) -> None:
     key(page, 'Enter')
     wait_js(page, "(() => { const g = bombersys.registry.get('net').game; return [0, 1].every(owner => [...g.bombs.values()].some(b => b.owner === owner)); })()")
     key(page, 'Escape')
+    wait_js(page, "bombersys.scene.isActive('keys')")
+    key(page, 'KeyQ')
     wait_js(page, "bombersys.scene.isActive('menu')")
 
 
@@ -222,6 +232,8 @@ def test_tablet(page: Page, url: str) -> None:
     touch_end(page)
     wait_js(page, "bombersys.registry.get('net').game?.phase === 'playing'")
     key(page, 'Escape')
+    wait_js(page, "bombersys.scene.isActive('keys') && bombersys.scene.isPaused('game') && document.getElementById('buttons').parentElement !== document.body")
+    key(page, 'KeyQ')
     wait_js(page, "bombersys.scene.isActive('menu') && document.getElementById('buttons').parentElement === document.body")
     metrics(page, 768, 1024, True)
     key(page, 'Digit2')
@@ -230,6 +242,8 @@ def test_tablet(page: Page, url: str) -> None:
     metrics(page, 1024, 768, True)
     wait_js(page, "!document.querySelector('#rotate-device.visible') && bombersys.registry.get('net').game?.phase === 'playing'", 10)
     key(page, 'Escape')
+    wait_js(page, "bombersys.scene.isActive('keys')")
+    key(page, 'KeyQ')
     wait_js(page, "bombersys.scene.isActive('menu')")
     key(page, 'Digit1')
     wait_js(page, "bombersys.registry.get('net').game?.players.length === 1")
@@ -243,6 +257,8 @@ def test_tablet(page: Page, url: str) -> None:
     assert solo['view'] - solo['dpad']['bottom'] > 90 and solo['view'] - solo['bomb']['bottom'] > 90, \
         f"Управление одного игрока не поднято: {solo}"
     key(page, 'Escape')
+    wait_js(page, "bombersys.scene.isActive('keys')")
+    key(page, 'KeyQ')
     wait_js(page, "bombersys.scene.isActive('menu')")
 
 

@@ -1,5 +1,7 @@
 // Настройка клавиш. Выбрать клетку — мышью или стрелками + Enter, затем нажать новую клавишу.
 // Если клавиша уже занята, две клавиши меняются местами. Всё сохраняется сразу.
+// Открывается и из меню, и прямо из партии (Esc в игре): тогда Esc возвращает в тот же момент игры,
+// а Q уводит в меню.
 
 import { FIELD_SIZE, FIELD_X, textStyle } from '../layout.js';
 import { addButton, drawBackdrop } from '../backdrop.js';
@@ -14,6 +16,10 @@ const ROW_Y = (row) => 186 + row * 46;
 export class KeysScene extends Phaser.Scene {
   constructor() {
     super('keys');
+  }
+
+  init(data) {
+    this.back = data.back === 'game' ? 'game' : null;   // откуда пришли: из партии или из меню
   }
 
   create() {
@@ -43,10 +49,17 @@ export class KeysScene extends Phaser.Scene {
     });
 
     this.hint = this.add.text(CENTER_X, 530, '', textStyle(19, '#cccccc', { align: 'center' })).setOrigin(0.5);
-    this.add.text(CENTER_X, 568, 'Заняты всегда:  P — пауза,  Esc — меню,  M — звук,  − / + — громкость',
+    this.add.text(CENTER_X, 568, this.back
+      ? 'Заняты всегда:  P — пауза,  Esc — возврат в игру,  M — звук,  − / + — громкость'
+      : 'Заняты всегда:  P — пауза,  Esc — меню,  M — звук,  − / + — громкость',
       textStyle(17, '#8888aa')).setOrigin(0.5);
-    addButton(this, CENTER_X - 140, 620, 'Сбросить (R)', () => this.reset(), 24);
-    addButton(this, CENTER_X + 140, 620, 'Готово (Esc)', () => this.done(), 24);
+    addButton(this, CENTER_X - 220, 620, 'Сбросить (R)', () => this.reset(), 24);
+    if (this.back) {
+      addButton(this, CENTER_X, 620, 'В игру (Esc)', () => this.done(), 24);
+      addButton(this, CENTER_X + 220, 620, 'В меню (Q)', () => this.quitToMenu(), 24);
+    } else {
+      addButton(this, CENTER_X + 140, 620, 'Готово (Esc)', () => this.done(), 24);
+    }
 
     this.input.keyboard.on('keydown', (event) => this.onKey(event));
     this.refresh();
@@ -84,6 +97,8 @@ export class KeysScene extends Phaser.Scene {
       this.startCapture();
     } else if (event.code === 'KeyR') {
       this.reset();
+    } else if (event.code === 'KeyQ' && this.back) {
+      this.quitToMenu();
     } else if (event.code === 'Escape') {
       this.done();
     }
@@ -117,7 +132,19 @@ export class KeysScene extends Phaser.Scene {
     this.refresh();
   }
 
+  // Из партии — обратно на тот же момент: игра снимается с паузы, настройки закрываются.
   done() {
+    if (!this.back) {
+      this.scene.start('menu');
+      return;
+    }
+    this.scene.resume('game');
+    this.scene.stop();
+  }
+
+  quitToMenu() {
+    this.scene.stop('game');
+    this.registry.get('net').send({ type: 'quit' });
     this.scene.start('menu');
   }
 

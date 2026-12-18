@@ -5221,7 +5221,7 @@ class MenuScene extends Phaser.Scene {
     if (!touch) this.add.text(CENTER_X, 470,
       `Иван —  ${describe(keys[0])}\nИгорь —  ${describe(keys[1])}\n`
       + `воскресить напарника:  Иван — ${keyLabel(keys[0].revive)},   Игорь — ${keyLabel(keys[1].revive)}\n\n`
-      + 'P — пауза,   Esc — в меню,   M — звук,   − / + — громкость',
+      + 'P — пауза,   Esc — настройка клавиш прямо из игры (Q — в меню),   M — звук,   − / + — громкость',
       textStyle(19, '#cccccc', { align: 'center', lineSpacing: 6 })).setOrigin(0.5, 0);
 
     // Номер версии внизу — чтобы сразу видеть, какая версия открыта (нет его — браузер показывает старую).
@@ -5249,6 +5249,8 @@ return { MenuScene: MenuScene };
 __mods["src/client/js/scenes/KeysScene.js"] = (() => {
 // Настройка клавиш. Выбрать клетку — мышью или стрелками + Enter, затем нажать новую клавишу.
 // Если клавиша уже занята, две клавиши меняются местами. Всё сохраняется сразу.
+// Открывается и из меню, и прямо из партии (Esc в игре): тогда Esc возвращает в тот же момент игры,
+// а Q уводит в меню.
 
 const { FIELD_SIZE, FIELD_X, textStyle } = __mods["src/client/js/layout.js"];
 const { addButton, drawBackdrop } = __mods["src/client/js/backdrop.js"];
@@ -5261,6 +5263,10 @@ const ROW_Y = (row) => 186 + row * 46;
 class KeysScene extends Phaser.Scene {
   constructor() {
     super('keys');
+  }
+
+  init(data) {
+    this.back = data.back === 'game' ? 'game' : null;   // откуда пришли: из партии или из меню
   }
 
   create() {
@@ -5290,10 +5296,17 @@ class KeysScene extends Phaser.Scene {
     });
 
     this.hint = this.add.text(CENTER_X, 530, '', textStyle(19, '#cccccc', { align: 'center' })).setOrigin(0.5);
-    this.add.text(CENTER_X, 568, 'Заняты всегда:  P — пауза,  Esc — меню,  M — звук,  − / + — громкость',
+    this.add.text(CENTER_X, 568, this.back
+      ? 'Заняты всегда:  P — пауза,  Esc — возврат в игру,  M — звук,  − / + — громкость'
+      : 'Заняты всегда:  P — пауза,  Esc — меню,  M — звук,  − / + — громкость',
       textStyle(17, '#8888aa')).setOrigin(0.5);
-    addButton(this, CENTER_X - 140, 620, 'Сбросить (R)', () => this.reset(), 24);
-    addButton(this, CENTER_X + 140, 620, 'Готово (Esc)', () => this.done(), 24);
+    addButton(this, CENTER_X - 220, 620, 'Сбросить (R)', () => this.reset(), 24);
+    if (this.back) {
+      addButton(this, CENTER_X, 620, 'В игру (Esc)', () => this.done(), 24);
+      addButton(this, CENTER_X + 220, 620, 'В меню (Q)', () => this.quitToMenu(), 24);
+    } else {
+      addButton(this, CENTER_X + 140, 620, 'Готово (Esc)', () => this.done(), 24);
+    }
 
     this.input.keyboard.on('keydown', (event) => this.onKey(event));
     this.refresh();
@@ -5331,6 +5344,8 @@ class KeysScene extends Phaser.Scene {
       this.startCapture();
     } else if (event.code === 'KeyR') {
       this.reset();
+    } else if (event.code === 'KeyQ' && this.back) {
+      this.quitToMenu();
     } else if (event.code === 'Escape') {
       this.done();
     }
@@ -5364,7 +5379,19 @@ class KeysScene extends Phaser.Scene {
     this.refresh();
   }
 
+  // Из партии — обратно на тот же момент: игра снимается с паузы, настройки закрываются.
   done() {
+    if (!this.back) {
+      this.scene.start('menu');
+      return;
+    }
+    this.scene.resume('game');
+    this.scene.stop();
+  }
+
+  quitToMenu() {
+    this.scene.stop('game');
+    this.registry.get('net').send({ type: 'quit' });
     this.scene.start('menu');
   }
 
@@ -5405,7 +5432,7 @@ const BOARDS = {
   level: [300, 62, 0, -47, -0.02, 'bold 38px', 5],
   ready: [470, 78, 0, 33, 0.015, 'bold 48px', 6],
   pause: [340, 96, 0, -14, -0.02, 'bold 72px', 7],
-  hint: [260, 44, 0, 66, 0.02, 'bold 22px', 4],
+  hint: [440, 44, 0, 66, 0.02, 'bold 22px', 4],
 };
 
 const rnd = (i, k = 0) => {
@@ -5463,7 +5490,7 @@ class Banners {
       .setOrigin(0).setDepth(DEPTH.overlay - 1).setVisible(false);
     this.level = this.add('level', '', 1);                    // надпись появится вместе с номером уровня
     this.ready = this.add('ready', 'ПРИГОТОВЬТЕСЬ', 2);
-    this.pause = [this.add('pause', 'ПАУЗА', 3), this.add('hint', 'P — продолжить', 4)];
+    this.pause = [this.add('pause', 'ПАУЗА', 3), this.add('hint', 'P — продолжить · Esc — клавиши', 4)];
   }
 
   // Картинка доски kind с надписью text; держим её за середину доски.
@@ -5524,7 +5551,8 @@ const { loadBindings } = __mods["src/client/js/keybindings.js"];
 const DIRECTIONS = ['left', 'right', 'up', 'down'];
 
 class Controls {
-  constructor(scene, players, net, { onPause, onQuit }) {
+  constructor(scene, players, net, { onPause, onSettings }) {
+    this.scene = scene;
     this.net = net;
     this.players = players;
     this.bindings = loadBindings();
@@ -5535,9 +5563,9 @@ class Controls {
     this.keyboard.addCapture('SPACE,UP,DOWN,LEFT,RIGHT,DELETE,ENTER,TAB'); // не прокручивать страницу
 
     this.onDown = (event) => {
-      if (event.repeat) return;
+      if (event.repeat || this.scene.sys.isPaused()) return;   // на настройках клавиш игра клавиш не слушает
       if (event.code === 'KeyP' || event.code === 'Pause') return onPause();
-      if (event.code === 'Escape') return onQuit();
+      if (event.code === 'Escape') return onSettings();
       this.bindings.forEach((keys, set) => {
         const player = this.playerFor(set);
         const dir = DIRECTIONS.find((d) => keys[d] === event.code);
@@ -5558,6 +5586,12 @@ class Controls {
     this.keyboard.on('keydown', this.onDown);
     this.keyboard.on('keyup', this.onUp);
     window.addEventListener('blur', this.onBlur);
+  }
+
+  // Вернулись с настройки клавиш — берём новую раскладку и снимаем зажатое.
+  reload() {
+    this.releaseAll();
+    this.bindings = loadBindings();
   }
 
   playerFor(set) {
@@ -6938,7 +6972,12 @@ class GameScene extends Phaser.Scene {
 
     this.controls = new Controls(this, this.playerCount, this.net, {
       onPause: () => this.net.send({ type: 'pause' }),
-      onQuit: () => this.quit(),
+      onSettings: () => this.openSettings(),
+    });
+    // Вернулись с настройки клавиш: раскладка могла измениться, а партия продолжается с того же места.
+    this.events.on('resume', () => {
+      this.controls.reload();
+      if (this.net.game?.phase === 'paused') this.net.send({ type: 'pause' });
     });
     this.touch = isTouch() ? new TouchUI(this, this.net, this.controls, this.playerCount) : null;
     this.showHaiku(START_HAIKU.title, START_HAIKU.text);
@@ -6957,6 +6996,15 @@ class GameScene extends Phaser.Scene {
     this.finished = true;
     this.net.send({ type: 'quit' });
     this.scene.start('menu');
+  }
+
+  // Esc в игре — не выход: игра замирает, поверх открывается настройка клавиш. Оттуда Esc возвращает
+  // на то же место, а «В меню» (Q) уже действительно заканчивает партию.
+  openSettings() {
+    if (this.net.game?.phase === 'playing') this.net.send({ type: 'pause' });
+    this.scene.pause();
+    this.scene.launch('keys', { back: 'game' });
+    this.scene.bringToTop('keys');   // иначе поле, стоящее в списке сцен выше, рисуется поверх настроек
   }
 
   // ------------------------------------------------------------ неподвижные части

@@ -18,7 +18,7 @@ const BOARDS = {
   level: [300, 62, 0, -47, -0.02, 'bold 38px', 5],
   ready: [470, 78, 0, 33, 0.015, 'bold 48px', 6],
   pause: [340, 96, 0, -14, -0.02, 'bold 72px', 7],
-  hint: [260, 44, 0, 66, 0.02, 'bold 22px', 4],
+  hint: [440, 44, 0, 66, 0.02, 'bold 22px', 4],
 };
 
 const rnd = (i, k = 0) => {
@@ -76,7 +76,7 @@ export class Banners {
       .setOrigin(0).setDepth(DEPTH.overlay - 1).setVisible(false);
     this.level = this.add('level', '', 1);                    // надпись появится вместе с номером уровня
     this.ready = this.add('ready', 'ПРИГОТОВЬТЕСЬ', 2);
-    this.pause = [this.add('pause', 'ПАУЗА', 3), this.add('hint', 'P — продолжить', 4)];
+    this.pause = [this.add('pause', 'ПАУЗА', 3), this.add('hint', 'P — продолжить · Esc — клавиши', 4)];
   }
 
   // Картинка доски kind с надписью text; держим её за середину доски.
