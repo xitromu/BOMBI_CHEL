@@ -1,4 +1,4 @@
-const CACHE = 'bombi-chel-v1.1.0';
+const CACHE = 'bombi-chel-v1.1.1';
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(['./', './index.html'])).then(() => self.skipWaiting()));
 });

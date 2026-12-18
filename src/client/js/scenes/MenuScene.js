@@ -52,11 +52,12 @@ export class MenuScene extends Phaser.Scene {
       const move = ACTIONS.slice(0, 4).map((a) => keyLabel(set[a])).join(' ');
       return `ходить: ${move}    бомба: ${keyLabel(set.bomb)}`;
     };
-    if (!touch) this.add.text(CENTER_X, 470,
+    if (!touch) this.add.text(CENTER_X, 444,
       `Иван —  ${describe(keys[0])}\nИгорь —  ${describe(keys[1])}\n`
       + `воскресить напарника:  Иван — ${keyLabel(keys[0].revive)},   Игорь — ${keyLabel(keys[1].revive)}\n\n`
-      + 'P — пауза,   Esc — настройка клавиш прямо из игры (Q — в меню),   M — звук,   − / + — громкость',
-      textStyle(19, '#cccccc', { align: 'center', lineSpacing: 6 })).setOrigin(0.5, 0);
+      + 'P — пауза,   M — звук,   − / + — громкость\n'
+      + 'Esc в игре — настройка клавиш,   Q — в меню',
+      textStyle(19, '#cccccc', { align: 'center', lineSpacing: 6, wordWrap: { width: 540 } })).setOrigin(0.5, 0);
 
     // Номер версии внизу — чтобы сразу видеть, какая версия открыта (нет его — браузер показывает старую).
     const versionText = this.add.text(10, HEIGHT - 8, '', textStyle(15, '#777799')).setOrigin(0, 1);

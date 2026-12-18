@@ -5159,7 +5159,7 @@ const sound = new Sound();
 return { VOICES: VOICES, MODES: MODES, MODE_LABELS: MODE_LABELS, sound: sound };
 })();
 __mods["src/client/js/version.js"] = (() => {
-const gameVersion = Promise.resolve('1.1.0');
+const gameVersion = Promise.resolve('1.1.1');
 
 return { gameVersion: gameVersion };
 })();
@@ -5218,11 +5218,12 @@ class MenuScene extends Phaser.Scene {
       const move = ACTIONS.slice(0, 4).map((a) => keyLabel(set[a])).join(' ');
       return `ходить: ${move}    бомба: ${keyLabel(set.bomb)}`;
     };
-    if (!touch) this.add.text(CENTER_X, 470,
+    if (!touch) this.add.text(CENTER_X, 444,
       `Иван —  ${describe(keys[0])}\nИгорь —  ${describe(keys[1])}\n`
       + `воскресить напарника:  Иван — ${keyLabel(keys[0].revive)},   Игорь — ${keyLabel(keys[1].revive)}\n\n`
-      + 'P — пауза,   Esc — настройка клавиш прямо из игры (Q — в меню),   M — звук,   − / + — громкость',
-      textStyle(19, '#cccccc', { align: 'center', lineSpacing: 6 })).setOrigin(0.5, 0);
+      + 'P — пауза,   M — звук,   − / + — громкость\n'
+      + 'Esc в игре — настройка клавиш,   Q — в меню',
+      textStyle(19, '#cccccc', { align: 'center', lineSpacing: 6, wordWrap: { width: 540 } })).setOrigin(0.5, 0);
 
     // Номер версии внизу — чтобы сразу видеть, какая версия открыта (нет его — браузер показывает старую).
     const versionText = this.add.text(10, HEIGHT - 8, '', textStyle(15, '#777799')).setOrigin(0, 1);
@@ -5299,7 +5300,7 @@ class KeysScene extends Phaser.Scene {
     this.add.text(CENTER_X, 568, this.back
       ? 'Заняты всегда:  P — пауза,  Esc — возврат в игру,  M — звук,  − / + — громкость'
       : 'Заняты всегда:  P — пауза,  Esc — меню,  M — звук,  − / + — громкость',
-      textStyle(17, '#8888aa')).setOrigin(0.5);
+      textStyle(17, '#8888aa', { align: 'center', wordWrap: { width: 600 } })).setOrigin(0.5);
     addButton(this, CENTER_X - 220, 620, 'Сбросить (R)', () => this.reset(), 24);
     if (this.back) {
       addButton(this, CENTER_X, 620, 'В игру (Esc)', () => this.done(), 24);

@@ -52,7 +52,7 @@ export class KeysScene extends Phaser.Scene {
     this.add.text(CENTER_X, 568, this.back
       ? 'Заняты всегда:  P — пауза,  Esc — возврат в игру,  M — звук,  − / + — громкость'
       : 'Заняты всегда:  P — пауза,  Esc — меню,  M — звук,  − / + — громкость',
-      textStyle(17, '#8888aa')).setOrigin(0.5);
+      textStyle(17, '#8888aa', { align: 'center', wordWrap: { width: 600 } })).setOrigin(0.5);
     addButton(this, CENTER_X - 220, 620, 'Сбросить (R)', () => this.reset(), 24);
     if (this.back) {
       addButton(this, CENTER_X, 620, 'В игру (Esc)', () => this.done(), 24);
