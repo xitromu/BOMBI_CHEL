@@ -11,6 +11,7 @@ import { GameScene } from './scenes/GameScene.js';
 import { GameOverScene } from './scenes/GameOverScene.js';
 import { MODE_LABELS, sound } from './audio/sound.js';
 import { isTouch } from './device.js';
+import { gameVersion } from './version.js';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -97,6 +98,32 @@ game.events.once('ready', () => {
   placeButtons();
 });
 
+// Страница не должна застрять на старой сборке: если в сети уже новее (её мог держать кэш браузера
+// или прежний service worker), перезагружаемся один раз — reload спрашивает сервер заново.
+const RELOAD_KEY = 'bombersys.reloadedAt';
+const reloadOnce = () => {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(RELOAD_KEY) || 0) < 10000) return;
+    sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+  } catch { /* без хранилища всё равно пробуем */ }
+  location.reload();
+};
+const checkPublished = async () => {
+  try {
+    const text = await (await fetch('sw.js', { cache: 'no-store' })).text();
+    const published = /bombi-chel-v(\d+\.\d+\.\d+)/.exec(text)?.[1];
+    if (published && published !== await gameVersion) reloadOnce();
+  } catch { /* нет сети — играем то, что уже загружено */ }
+};
+
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  window.addEventListener('load', async () => {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) reloadOnce(); });
+    try {
+      const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+      reg.update().catch(() => {});
+    } catch { /* без service worker игра работает из сети */ }
+    checkPublished();
+  });
 }
