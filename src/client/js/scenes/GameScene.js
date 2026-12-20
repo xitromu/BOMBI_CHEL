@@ -9,7 +9,7 @@ import {
 import { Banners } from '../banners.js';
 import { BlastView, BombView, FlameView, WallChunks } from '../blastView.js';
 import { addFieldCell } from '../fieldTextures.js';
-import { PAPER, addModifierStrip, addPanel, count, points, updateModifiers } from '../bunker.js';
+import { PAPER, addModifierStrip, addPanel, count, points, reviveNote, updateModifiers } from '../bunker.js';
 import { Controls } from '../controls.js';
 import { EnemyView } from '../enemyView.js';
 import { HeroView } from '../heroView.js';
@@ -76,6 +76,7 @@ export class GameScene extends Phaser.Scene {
     // Вернулись с настройки клавиш: раскладка могла измениться, а партия продолжается с того же места.
     this.events.on('resume', () => {
       this.controls.reload();
+      this.refreshReviveNotes();
       if (this.net.game?.phase === 'paused') this.net.send({ type: 'pause' });
     });
     this.touch = isTouch() ? new TouchUI(this, this.net, this.controls, this.playerCount) : null;
@@ -141,6 +142,15 @@ export class GameScene extends Phaser.Scene {
 
   createModifiers(index) {
     return addModifierStrip(this, index);
+  }
+
+  // На листке «ВОСКРЕСИТЬ» набита клавиша напарника — после смены раскладки перерисовываем листки.
+  refreshReviveNotes() {
+    if (!this.panel || this.playerCount < 2) return;
+    const keys = loadBindings();
+    this.panel.heroes.forEach((hero, i) => {
+      if (hero.revive.length) hero.revive[0].setTexture(reviveNote(this, HERO_NAMES[1 - i], keyLabel(keys[1 - i].revive)));
+    });
   }
 
   // Хокку живёт на правой панели, на своём листке; на планшете — в левой боковой области.

@@ -129,6 +129,18 @@ def test_desktop(page: Page, url: str) -> None:
     wait_js(page, "(() => { const g = bombersys.registry.get('net').game; return [0, 1].every(owner => [...g.bombs.values()].some(b => b.owner === owner)); })()")
     key(page, 'Escape')
     wait_js(page, "bombersys.scene.isActive('keys')")
+    for _ in range(6):
+        key(page, 'ArrowDown')
+    key(page, 'Enter')
+    time.sleep(0.2)
+    key(page, 'KeyT')
+    key(page, 'Escape')
+    wait_js(page, "!bombersys.scene.isActive('keys') && bombersys.registry.get('net').game?.phase === 'playing'")
+    note = page.js("bombersys.scene.getScene('game').panel.heroes[1].revive[0].texture.key")
+    assert note == 'bunker_revive_Иван_T', f'Листок «ВОСКРЕСИТЬ» не обновился после смены клавиши: {note}'
+    page.js("localStorage.removeItem('bombersys.keys')")
+    key(page, 'Escape')
+    wait_js(page, "bombersys.scene.isActive('keys')")
     key(page, 'KeyQ')
     wait_js(page, "bombersys.scene.isActive('menu')")
 

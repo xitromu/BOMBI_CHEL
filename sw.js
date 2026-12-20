@@ -1,4 +1,4 @@
-const CACHE = 'bombi-chel-v1.1.3';
+const CACHE = 'bombi-chel-v1.1.4';
 self.addEventListener('install', (event) => {
   // свежую сборку кладём в кэш мимо HTTP-кэша браузера (GitHub Pages держит страницу 10 минут)
   const fresh = (url) => new Request(url, { cache: 'reload' });

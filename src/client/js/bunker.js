@@ -185,7 +185,7 @@ function deadPhoto(scene, n) {
 
 // Листок «ВОСКРЕСИТЬ» — ложится поверх счётчиков погибшего: кто из героев (name) и какой клавишей (key)
 // может его поднять и чего это стоит.
-function reviveNote(scene, name, key) {
+export function reviveNote(scene, name, key) {
   const [, w, h] = COUNTS;
   return canvasTexture(scene, `bunker_revive_${name}_${key}`, w, h, (g) => {
     const label = (text, y, font, color) => {
