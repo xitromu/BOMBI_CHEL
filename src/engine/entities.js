@@ -47,3 +47,9 @@ export class Item {
     Object.assign(this, { id, cell: [...cell], kind, revealed_by, burned, carried });
   }
 }
+
+// Кости павшего героя: кучка в клетке, kind — какой бонус она отдаёт (bomb/fire/shield/boots/remote),
+// amount — сколько. Лежит, пока кто-нибудь живой не подберёт; второй раз не собирается.
+export class Bone {
+  constructor(id, cell, kind, amount) { Object.assign(this, { id, cell: [...cell], kind, amount }); }
+}

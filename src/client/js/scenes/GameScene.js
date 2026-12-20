@@ -7,6 +7,7 @@ import {
   actorDepth, cellCenterX, cellCenterY, cellTop, textStyle,
 } from '../layout.js';
 import { Banners } from '../banners.js';
+import { BonePickupView } from '../boneView.js';
 import { BlastView, BombView, FlameView, WallChunks } from '../blastView.js';
 import { addFieldCell } from '../fieldTextures.js';
 import { PAPER, addModifierStrip, addPanel, count, points, reviveNote, updateModifiers } from '../bunker.js';
@@ -41,6 +42,12 @@ const ITEM_POPUP = {
   shield: ['Щит', '#66ccff'], boots: ['Сапоги', '#99ff66'],
 };
 
+// Что написать над собранными костями павшего: какой бонус они отдали.
+const BONES_POPUP = {
+  bomb: ['+1 бомба', '#66ccff'], fire: ['+1 огонь', '#ff9944'], shield: ['+1 броня', '#66ccff'],
+  boots: ['+1 сапоги', '#99ff66'], remote: ['Пульт подрыва', '#66ccff'],
+};
+
 export class GameScene extends Phaser.Scene {
   constructor() {
     super('game');
@@ -59,6 +66,7 @@ export class GameScene extends Phaser.Scene {
     this.pillars = new Map();
     this.items = new Map();
     this.bombs = new Map();
+    this.bones = new Map();
     this.flames = new Map();
     this.enemies = new Map();
     this.effects = [];    // взрывы и обломки стен: живут пару секунд и убирают себя сами
@@ -176,6 +184,8 @@ export class GameScene extends Phaser.Scene {
     for (const event of state.events) this.handleEvent(event);
     this.syncPillars(state.grid);
     this.syncWalls(state.grid);
+    this.sync(this.bones, state.bones, (o) => o.id,
+      (o) => new BonePickupView(this, o));
     this.sync(this.items, state.items, (o) => o.id,
       (o) => new ItemView(this, o),
       (item, o) => item.sync(o));               // запертая дверь — красная, с замком
@@ -418,6 +428,12 @@ export class GameScene extends Phaser.Scene {
       case 'item_taken': {
         const [text, color] = ITEM_POPUP[event.kind] ?? ['', '#ffffff'];
         this.popup(cellCenterX(event.x), cellTop(event.y), text, color);
+        break;
+      }
+      case 'bones_taken': {
+        const [text, color] = BONES_POPUP[event.kind] ?? ['', '#ffffff'];
+        const label = event.amount > 0 ? text : 'Уже максимум';
+        this.popup(cellCenterX(event.x), cellTop(event.y), label, event.amount > 0 ? color : '#b8abc9');
         break;
       }
       case 'extra_life':
