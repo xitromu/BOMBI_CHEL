@@ -712,65 +712,58 @@ test('Бомба погибшего хозяина приносит ему оч�
   run(game, 0.4); equal(game.enemies.size, 0); equal(player.score, E.C.ENEMY_SCORES[0]);
 });
 
-test('Кости павшего отдают напарнику половину бонусов', () => {
+test('Накопленные бонусы павшего разлетаются по полю штуками', () => {
   const game = makeGame(2, 1, 1, E.Board.empty()), [ivan, igor] = game.players;
   ivan.capacity = E.C.START_BOMBS + 2; ivan.radius = E.C.BLAST_RADIUS + 2;
   ivan.boots = 1; ivan.remote = true;
   game.kill(ivan, false, 'enemy');
-  equal(game.bones.size, 4, 'по кучке на каждый бонус');
-  const spots = [...game.bones.values()].map((bone) => E.cellKey(bone.cell));
-  equal(new Set(spots).size, spots.length, 'кучки в разных клетках');
-  for (const bone of game.bones.values()) {
-    equal(bone.amount, 1, 'половина бонуса — одна штука');
-    assert(game.board.get(bone.cell) === E.EMPTY, 'кость лежит на полу');
-  }
-  for (const bone of [...game.bones.values()]) {
-    igor.x = bone.cell[0]; igor.y = bone.cell[1];
+  equal(game.items.size, 6, 'по вещи за каждый бонус');
+  equal([...game.items.values()].map((item) => item.kind).sort().join(' '), 'bomb bomb boots fire fire remote');
+  const spots = [...game.items.values()].map((item) => E.cellKey(item.cell));
+  equal(new Set(spots).size, spots.length, 'вещи в разных клетках');
+  for (const item of game.items.values()) assert(game.board.get(item.cell) === E.EMPTY, 'вещь лежит на полу');
+  for (const item of [...game.items.values()]) {
+    igor.x = item.cell[0]; igor.y = item.cell[1];
     game.update(1 / 30);
   }
-  equal(game.bones.size, 0, 'кости собраны');
-  equal(igor.capacity, E.C.START_BOMBS + 1); equal(igor.radius, E.C.BLAST_RADIUS + 1);
+  equal(game.items.size, 0, 'всё подобрано');
+  equal(igor.capacity, E.C.START_BOMBS + 2); equal(igor.radius, E.C.BLAST_RADIUS + 2);
   equal(igor.boots, 1); assert(igor.remote);
-  equal(game.events.filter((event) => event.type === 'bones_taken' && event.player === 1).length, 4);
+  equal(game.events.filter((event) => event.type === 'item_taken' && event.player === 1).length, 6);
 });
-test('Кости не поднимают бонус выше предела и не собираются дважды', () => {
+test('Бонус выше предела не подбирается и остаётся на поле', () => {
   const game = makeGame(2, 1, 1, E.Board.empty()), [ivan, igor] = game.players;
   ivan.capacity = E.C.MAX_BOMBS; ivan.boots = E.C.MAX_BOOTS;
   igor.capacity = E.C.MAX_BOMBS; igor.boots = E.C.MAX_BOOTS;
   game.kill(ivan, false, 'enemy');
-  equal(game.bones.size, 2);
-  for (const bone of [...game.bones.values()]) {
-    igor.x = bone.cell[0]; igor.y = bone.cell[1];
+  equal(game.items.size, 4, 'две бомбы и два сапога');
+  for (const item of [...game.items.values()]) {
+    igor.x = item.cell[0]; igor.y = item.cell[1];
     game.update(1 / 30);
   }
-  equal(game.bones.size, 0, 'кости на пределе всё равно собраны один раз');
+  equal(game.items.size, 4, 'на пределе вещь не берётся');
   equal(igor.capacity, E.C.MAX_BOMBS, 'на пределе — без изменений');
   equal(igor.boots, E.C.MAX_BOOTS);
-  const taken = () => game.events.filter((event) => event.type === 'bones_taken').length;
-  equal(taken(), 2);
-  run(game, 0.2);
-  equal(taken(), 2, 'второй раз кости не собрать');
+  equal(game.events.filter((event) => event.type === 'item_taken').length, 0);
 });
-test('Кости павшего без бонусов не остаются, а с новым уровнем исчезают', () => {
-  const game = makeGame(2, 1, 1, E.Board.empty());
-  game.kill(game.players[0], false, 'enemy');
-  equal(game.bones.size, 0, 'без бонусов — пусто');
-  const again = makeGame(2, 1, 1, E.Board.empty()), hero = again.players[0];
-  hero.capacity = E.C.START_BOMBS + 1;
-  again.kill(hero, false, 'enemy');
-  equal(again.bones.size, 1);
-  equal(again.snapshot().bones.length, 1, 'кости видны в снимке');
-  again.startLevel();
-  equal(again.bones.size, 0, 'новый уровень — поле чистое');
-});
-test('Кости появляются только после настоящей гибели', () => {
+test('Разлёт бонусов только после гибели и исчезает с новым уровнем', () => {
   const game = makeGame(2, 1, 1, E.Board.empty()), ivan = game.players[0];
   ivan.capacity = E.C.START_BOMBS + 1; ivan.armor = 1;
   game.kill(ivan, false, 'enemy');
-  equal(ivan.state, 'alive'); equal(ivan.armor, 0); equal(game.bones.size, 0, 'щит спас — костей нет');
+  equal(ivan.state, 'alive'); equal(ivan.armor, 0); equal(game.items.size, 0, 'щит спас — бонусов нет');
   run(game, E.C.ARMOR_INVULN + 0.1);
   game.kill(ivan, false, 'enemy');
-  equal(ivan.state, 'dying'); equal(game.bones.size, 1, 'вторая гибель оставляет кости');
+  equal(ivan.state, 'dying'); equal(game.items.size, 1, 'вторая гибель роняет бонус');
+  equal(game.snapshot().items.length, 1, 'бонус виден в снимке');
+  const clean = makeGame(2, 1, 1, E.Board.empty());
+  clean.kill(clean.players[0], false, 'enemy');
+  equal(clean.items.size, 0, 'без бонусов — пусто');
+  const again = makeGame(2, 1, 1, E.Board.empty()), hero = again.players[0];
+  hero.capacity = E.C.START_BOMBS + 1;
+  again.kill(hero, false, 'enemy');
+  equal(again.items.size, 1);
+  again.startLevel();
+  equal(again.items.size, 0, 'новый уровень — поле чистое');
 });
 
 export function runTests(environment) {

@@ -1,1 +1,1 @@
-export const gameVersion = Promise.resolve('1.2.0');
+export const gameVersion = Promise.resolve('1.3.0');

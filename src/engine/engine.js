@@ -4,7 +4,7 @@ import * as snake from './snake.js';
 import { Board, EMPTY, PILLAR, PILLAR_PATTERN_SEQUENCE, WALL } from './board.js';
 import { cellKey, compareCells, hasCell, pyRound, sameCell } from './cells.js';
 import { enemyStats, forLevel } from './difficulty.js';
-import { Bomb, Bone, Enemy, Flame, Item, Nest, Player } from './entities.js';
+import { Bomb, Enemy, Flame, Item, Nest, Player } from './entities.js';
 import { DIRECTIONS, moveOnGrid, touchedCells } from './movement.js';
 import { Random } from './random.js';
 
@@ -51,7 +51,6 @@ export class Game {
     this.hidden = this.hideItems();
     this.items = new Map();
     this.bombs = new Map();
-    this.bones = new Map();
     this.flames = [];
     this.nests = [];
     this.atLockedDoor = new Set();
@@ -261,10 +260,6 @@ export class Game {
         }
       }
       if (atLocked) this.atLockedDoor.add(player.index); else this.atLockedDoor.delete(player.index);
-      if (!player.active) continue;
-      for (const bone of [...this.bones.values()]) {
-        if (Math.hypot(player.x - bone.cell[0], player.y - bone.cell[1]) < C.PICKUP_DISTANCE) this.takeBones(player, bone);
-      }
     }
   }
   itemGivesEffect(player, kind) {
@@ -308,7 +303,7 @@ export class Game {
     }
     player.state = 'dying'; player.state_time = 0; player.death_cause = cause; player.death_half = half;
     player.wanted = null; player.moving = false; player.lives = Math.max(0, player.lives - 1);
-    const spoils = this.bonusBundle(player);   // что было сверх исходного — уходит в кости
+    const spoils = this.bonusBundle(player);   // что было сверх исходного — разлетается по полю
     player.capacity = C.START_BOMBS; player.radius = C.BLAST_RADIUS; player.remote = false; player.armor = 0; player.boots = 0;
     for (const bomb of this.bombs.values()) if (bomb.owner === player.index && bomb.remote) {
       bomb.remote = false; bomb.fuse = C.REMOTE_DEATH_FUSE;
@@ -316,7 +311,7 @@ export class Game {
     player.death_kind = epic ? 'super' : 'normal';
     player.death_anim = epic ? this.fall(player) : C.NORMAL_DEATH;
     player.remains = cause === 'snake' ? this.rng.choice(C.SNAKE_REMAINS) : null;
-    this.dropBones(player, spoils);
+    this.dropSpoils(player, spoils);
     this.emit('player_died', { player: player.index, kind: player.death_kind, cause, killer });
   }
   bonusBundle(player) {
@@ -328,58 +323,25 @@ export class Game {
       remote: player.remote ? 1 : 0,
     };
   }
-  // Кости павшего: на каждый бонус, что у него был, — кучка в случайной свободной клетке,
-  // и отдаёт она половину (0.5 округляем вверх, чтобы одна взятая вещь не пропадала зря).
-  dropBones(player, spoils) {
-    const piles = [];
-    for (const [kind, bonus] of Object.entries(spoils)) {
-      if (bonus > 0) piles.push([kind, Math.ceil(bonus / 2)]);
-    }
-    if (!piles.length) return;
+  // Всё, что игрок накопил, разлетается по полю обычными бонусами: по одной вещи за каждый взятый
+  // бонус, в случайные свободные клетки и подальше от живых героев.
+  dropSpoils(player, spoils) {
+    const kinds = [];
+    for (const [kind, count] of Object.entries(spoils)) for (let i = 0; i < count; i++) kinds.push(kind);
+    if (!kinds.length) return;
     const taken = new Set();
     for (const item of this.items.values()) taken.add(cellKey(item.cell));
     for (const bomb of this.bombs.values()) taken.add(cellKey(bomb.cell));
-    for (const bone of this.bones.values()) taken.add(cellKey(bone.cell));
     for (const flame of this.flames) taken.add(cellKey(flame.cell));
     const alive = this.players.filter((other) => other.active).map((other) => other.cell);
     const free = this.board.cellsOf(EMPTY).filter((cell) => !hasCell(taken, cell));
     const far = free.filter((cell) => alive.every((start) => manhattan(cell, start) >= 2));
-    const pool = far.length >= piles.length ? far : free;
-    const spots = this.rng.sample(pool, Math.min(pool.length, piles.length));
-    spots.forEach((cell, i) => {
-      const [kind, amount] = piles[i];
-      const bone = new Bone(this.id(), cell, kind, amount);
-      this.bones.set(bone.id, bone);
+    const pool = far.length >= kinds.length ? far : free;
+    const spots = this.rng.sample(pool, Math.min(pool.length, kinds.length));
+    spots.forEach((cell, index) => {
+      const item = new Item(this.id(), cell, kinds[index]);
+      this.items.set(item.id, item);
     });
-  }
-  takeBones(player, bone) {
-    this.bones.delete(bone.id);
-    const gained = this.grantBonus(player, bone.kind, bone.amount);
-    this.emit('bones_taken', { player: player.index, kind: bone.kind, amount: gained, x: bone.cell[0], y: bone.cell[1] });
-  }
-  // Бонус с костей: не выше предела героя; уже на пределе — не меняется, но кости всё равно собраны.
-  grantBonus(player, kind, amount) {
-    if (kind === 'bomb') {
-      const add = Math.min(amount, Math.max(0, C.MAX_BOMBS - player.capacity));
-      player.capacity += add; return add;
-    }
-    if (kind === 'fire') {
-      const add = Math.min(amount, Math.max(0, C.MAX_RADIUS - player.radius));
-      player.radius += add; return add;
-    }
-    if (kind === 'shield') {
-      const add = Math.min(amount, Math.max(0, C.MAX_ARMOR - player.armor));
-      player.armor += add; return add;
-    }
-    if (kind === 'boots') {
-      const add = Math.min(amount, Math.max(0, C.MAX_BOOTS - player.boots));
-      player.boots += add; return add;
-    }
-    if (kind === 'remote') {
-      if (player.remote) return 0;
-      player.remote = true; return 1;
-    }
-    return 0;
   }
   fall(player) {
     const [dx, dy] = DIRECTIONS[player.facing], [x, y] = player.cell, back = [x - dx, y - dy];
@@ -775,7 +737,6 @@ export class Game {
       items: [...this.items.values()].filter((item) => item.carried === null).map((item) => ({
         id: item.id, x: item.cell[0], y: item.cell[1], kind: item.kind, locked: this.doorLocked(item),
       })),
-      bones: [...this.bones.values()].map((bone) => ({ id: bone.id, x: bone.cell[0], y: bone.cell[1], kind: bone.kind })),
       events,
     };
   }
